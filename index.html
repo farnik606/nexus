@@ -1,1285 +1,2571 @@
 <!DOCTYPE html>
-<html lang="uk" class="dark">
+<html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NexusChat — Месенджер, Ігри та 3D Побег из Тюрьмы</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
-                    colors: {
-                        nexus: { 950: '#09090f', 900: '#10111a', 800: '#181a28', 700: '#23263a', accent: '#6366f1', neon: '#8b5cf6', cyan: '#06b6d4' }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #10111a; }
-        ::-webkit-scrollbar-thumb { background: #23263a; border-radius: 9999px; }
-        .neon-glow { box-shadow: 0 0 24px rgba(99, 102, 241, 0.25); }
-        .neon-border { border: 1px solid rgba(139, 92, 246, 0.32); }
-        @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-        .msg-anim { animation: slideIn 0.2s ease-out forwards; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexus Chat</title>
+<meta name="description" content="Nexus Chat — соціальна платформа з чатами, друзями, 3D Побег из Тюрьмы, міні-іграми, шортсами, магазином, ІІ та Firebase.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#10101a;
+  --panel:#191a2b;
+  --up:#24263e;
+  --line:#2f3150;
+  --ink:#eceafd;
+  --dim:#a3a8c3;
+  --pill:#20204a;
+  --ind:#9391ff;
+  --mint:#5fe0b0;
+  --pink:#ff8f97;
+  --gold:#ffd45e;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.45 Onest,system-ui,sans-serif;
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:Unbounded,Onest,sans-serif;font-weight:700;line-height:1.15}
+h2{font-size:21px}
+h3{font-size:17px;font-weight:700}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+button{
+  min-height:44px;
+  border:0;
+  border-radius:14px;
+  padding:0 16px;
+  background:var(--up);
+  font-weight:600;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background .15s,transform .08s,opacity .15s;
+}
+button:hover{background:#2f3252}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--ind);color:#12122a}
+button.go:hover{background:#aaa8ff}
+button.mint{background:var(--mint);color:#0f1f1a}
+button.mint:hover{background:#7beac0}
+button.no{background:#3d2233;color:#ffb9be}
+button.no:hover{background:#4f2b42}
+button.gold{background:#3a3014;color:var(--gold);border:1px solid rgba(255,212,94,.35)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+input,textarea,select{
+  width:100%;
+  min-height:46px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:#0c0c15;
+  padding:10px 14px;
+}
+textarea{resize:none}
+::placeholder{color:#8489a8}
+.dim{color:var(--dim)}
+.sm{font-size:14px}
+.xs{font-size:12px}
+.row{display:flex;align-items:center;gap:10px}
+.wrap{flex-wrap:wrap}
+.sp{flex:1}
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:18px;
+  display:grid;
+  gap:12px;
+}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:var(--pill);
+  font-size:13px;
+  font-weight:700;
+  color:#c9c7ff;
+  white-space:nowrap;
+}
+.badge.ok{background:rgba(95,224,176,.15);color:var(--mint)}
+.badge.warn{background:rgba(255,212,94,.14);color:var(--gold)}
+.badge.err{background:rgba(255,143,151,.15);color:var(--pink)}
+.av{
+  position:relative;
+  flex:none;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  padding:0;
+  min-height:0;
+  font-size:24px;
+  line-height:1;
+  background:var(--up);
+}
+.av.big{width:88px;height:88px;font-size:48px}
+.av.on::after{
+  content:"";
+  position:absolute;
+  right:-1px;
+  bottom:-1px;
+  width:13px;
+  height:13px;
+  border-radius:50%;
+  background:var(--mint);
+  border:3px solid var(--bg);
+}
+.nk{font-weight:700}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== AUTH ===== */
+#auth{
+  position:fixed;
+  inset:0;
+  display:grid;
+  place-items:center;
+  overflow:auto;
+  padding:16px;
+  z-index:40;
+  background:radial-gradient(circle at top,#242454,var(--bg) 65%);
+}
+#authcv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+#authbox{
+  position:relative;
+  width:min(440px,100%);
+  background:rgba(16,16,28,.95);
+  border:1px solid var(--line);
+  border-radius:26px;
+  padding:26px 22px 22px;
+  box-shadow:0 18px 0 rgba(8,10,30,.35);
+}
+#authbox h1{font-size:32px;margin-bottom:6px}
+#authbox form{display:grid;gap:12px;margin-top:16px}
+.seg{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  background:#0c0c15;
+  border-radius:14px;
+  padding:4px;
+  margin-top:16px;
+  gap:4px;
+}
+.seg button{background:none;border-radius:11px;color:var(--dim);padding:0 8px;font-size:14px}
+.seg [aria-pressed=true]{background:var(--pill);color:#c3c1ff}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pick button{width:46px;padding:0;font-size:24px;border-radius:14px}
+.pick [aria-pressed=true]{background:var(--pill);box-shadow:inset 0 0 0 2px var(--ind)}
+#authErr{color:#ffb0b5;min-height:1.3em;font-size:14px}
+
+/* ===== APP SHELL ===== */
+#app{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr)}
+#globalBanner{
+  background:linear-gradient(90deg,#5b58d6,#8b5cf6,#ec4899);
+  color:#fff;
+  text-align:center;
+  font-size:13px;
+  font-weight:700;
+  padding:7px 14px;
+}
+#top{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 14px;
+  min-height:54px;
+  flex-wrap:wrap;
+}
+#top b{font:700 17px Unbounded,Onest,sans-serif}
+.bal-pill{
+  border-radius:12px;
+  padding:5px 11px;
+  font-weight:700;
+  font-size:14px;
+  white-space:nowrap;
+}
+#coinsPill{background:#33290f;color:var(--gold)}
+#cashPill{background:#123328;color:var(--mint)}
+#tabs{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  padding:0 12px 8px;
+  scrollbar-width:none;
+  border-bottom:1px solid var(--line);
+}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{
+  position:relative;
+  flex:1 0 auto;
+  min-width:78px;
+  height:70px;
+  border-radius:22px;
+  background:none;
+  color:var(--dim);
+  display:grid;
+  place-items:center;
+  align-content:center;
+  gap:2px;
+  padding:0 10px;
+  font-size:13px;
+}
+#tabs i{font-style:normal;font-size:25px;line-height:1.15}
+#tabs [aria-current=true]{background:var(--pill);color:var(--ind)}
+#tabs .adm-tab[aria-current=true]{background:rgba(255,212,94,.16);color:var(--gold)}
+main{position:relative;overflow:hidden}
+main>section{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.pad{
+  max-width:1020px;
+  margin:0 auto;
+  padding:18px 16px 36px;
+  display:grid;
+  gap:16px;
+  align-content:start;
+}
+
+/* ===== CHAT ===== */
+#v-chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#chans{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none;border-bottom:1px solid var(--line);align-items:center}
+#chans::-webkit-scrollbar{display:none}
+#chans button{flex:none;display:flex;align-items:center;gap:8px;border-radius:20px;padding:0 14px;color:var(--dim);min-height:40px}
+#chans [aria-pressed=true]{background:var(--pill);color:#c3c1ff}
+.log{overflow-y:auto;padding:12px 14px 14px;overscroll-behavior:contain}
+.log>div{max-width:860px;margin:0 auto;display:grid;gap:10px}
+.msg{display:flex;gap:10px;align-items:flex-end;max-width:88%}
+.msg.me{margin-left:auto;flex-direction:row-reverse}
+.bub{
+  background:var(--panel);
+  border-radius:18px 18px 18px 5px;
+  padding:8px 14px 9px;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap;
+  border:1px solid var(--line);
+}
+.me .bub{background:#33327a;border-color:#4b49a5;border-radius:18px 18px 5px 18px}
+.bub time{font-size:12px;color:var(--dim)}
+.me .bub time{color:#c0bff0}
+.comp{display:flex;gap:8px;padding:10px 14px 14px;max-width:888px;width:100%;margin:0 auto}
+.comp button{flex:none}
+
+/* ===== FRIENDS / SHORTS / SHOP ===== */
+.list{display:grid;gap:8px}
+.pl{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:10px 12px;
+  flex-wrap:wrap;
+}
+.pl .who{flex:1 1 150px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.it{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:16px 12px 12px;
+  display:grid;
+  gap:8px;
+  justify-items:center;
+  text-align:center;
+}
+.it .pic{height:60px;display:grid;place-items:center;font-size:44px;line-height:1}
+.it button{width:100%}
+.it.has{box-shadow:inset 0 0 0 2px var(--mint)}
+
+/* ===== SHORTS FEED (NEXUS 2) ===== */
+#v-shorts{overflow:hidden!important;position:relative}
+#shortsFeed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+#shortsFeed::-webkit-scrollbar{display:none}
+.sh{
+  position:relative;
+  height:100%;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  padding:24px 78px 96px 24px;
+}
+.sh p{
+  position:relative;
+  z-index:2;
+  font:700 clamp(24px,5.5vw,42px)/1.2 Onest,sans-serif;
+  max-width:16em;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap;
+  text-shadow:0 4px 20px rgba(0,0,0,.45);
+}
+.sh u{
+  position:absolute;
+  text-decoration:none;
+  font-size:52px;
+  opacity:.35;
+  pointer-events:none;
+  z-index:1;
+}
+.sh .by{
+  position:absolute;
+  left:16px;
+  bottom:18px;
+  right:90px;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  text-align:left;
+  z-index:2;
+}
+.sh .act{
+  position:absolute;
+  right:12px;
+  bottom:92px;
+  display:grid;
+  gap:12px;
+  z-index:2;
+}
+.sh .act button{
+  width:56px;
+  height:64px;
+  padding:0;
+  background:rgba(16,16,28,.72);
+  color:#fff;
+  font-size:15px;
+  line-height:1.25;
+  display:grid;
+  place-items:center;
+  align-content:center;
+}
+.sh .act i{display:block;font-style:normal;font-size:24px}
+.sh video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#080812}
+.sh .vcap{position:relative;z-index:2;background:rgba(12,12,24,.58);backdrop-filter:blur(6px);padding:10px 16px;border-radius:18px;font:700 clamp(18px,3.6vw,26px)/1.25 Onest,sans-serif;max-width:22em}
+#newShortBtn{position:absolute;right:16px;bottom:18px;z-index:5}
+@keyframes f0{from{transform:translateY(-60px)}to{transform:translateY(110vh)}}
+@keyframes f1{50%{transform:translateY(-26px) rotate(9deg)}}
+@keyframes f2{50%{transform:scale(1.45)}}
+
+/* ===== NEXUS 2 BOARD & SANDBOX GAMES ===== */
+.gm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.gm-card{
+  border-radius:22px;
+  padding:16px;
+  display:grid;
+  gap:10px;
+  color:#14142a;
+  font-weight:700;
+}
+.gm-card button{background:#14142a;color:#fff;min-height:40px;font-size:13px}
+.gm-card button.alt{background:rgba(20,20,42,.18);color:#14142a}
+.board-wrap{display:grid;gap:14px;justify-items:center;text-align:center}
+.brd{display:grid;gap:8px;width:min(100%,400px);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:12px}
+.brd.ttt{grid-template-columns:repeat(3,1fr)}
+.brd.c4{grid-template-columns:repeat(7,1fr);gap:6px;background:#2f2e72}
+.brd button{aspect-ratio:1;min-height:0;padding:0;border-radius:14px;background:#0d0e1b;font-size:28px;font-weight:800;display:grid;place-items:center}
+.brd.c4 button{border-radius:50%}
+.brd .win{box-shadow:inset 0 0 0 3px var(--gold)}
+.brd .p1{background:var(--pink);color:#1b0c12}
+.brd .p2{background:var(--mint);color:#0b1f18}
+.rps-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.rps-row button{width:84px;height:84px;font-size:40px;border-radius:22px;padding:0}
+.rps-row [aria-pressed=true]{background:var(--pill);box-shadow:inset 0 0 0 3px var(--ind)}
+#sandboxOverlay{
+  position:fixed;
+  inset:0;
+  z-index:70;
+  background:#0b1024;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+}
+#sandboxTop{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  padding:10px 14px;
+  background:rgba(16,16,28,.92);
+  border-bottom:1px solid var(--line);
+}
+#sandboxCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#sandboxHotbar{
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  flex-wrap:wrap;
+  padding:10px 14px;
+  background:rgba(16,16,28,.92);
+  border-top:1px solid var(--line);
+}
+#sandboxHotbar button{min-width:52px;height:54px;padding:0 10px;font-size:22px;border-radius:15px}
+#sandboxHotbar [aria-pressed=true]{background:#33327a;box-shadow:inset 0 0 0 3px var(--ind)}
+#sandboxJoy{
+  position:fixed;
+  left:18px;
+  bottom:86px;
+  width:112px;
+  height:112px;
+  border-radius:50%;
+  background:rgba(16,16,28,.55);
+  border:3px solid rgba(236,234,253,.35);
+  touch-action:none;
+  z-index:75;
+}
+#sandboxJoy i{
+  position:absolute;
+  left:34px;
+  top:34px;
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  background:var(--ink);
+  opacity:.9;
+  display:block;
+}
+@media (hover:hover) and (pointer:fine){#sandboxJoy{display:none}}
+
+/* ===== 3D PRISON & GAMES ===== */
+#prison3DWrap{
+  border-radius:24px;
+  overflow:hidden;
+  border:1px solid var(--line);
+  background:#0a0a12;
+}
+#prisonHudTop{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px 14px;
+  background:#0e0f1c;
+  border-bottom:1px solid var(--line);
+  font-size:13px;
+  font-weight:700;
+}
+#prisonStage{
+  position:relative;
+  width:100%;
+  height:clamp(300px,48vh,480px);
+  background:#06060d;
+  overflow:hidden;
+}
+#prisonCanvasHost{width:100%;height:100%}
+#prisonCrosshair{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+}
+#prisonCrosshair span{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.78)}
+#policeHudBox{
+  position:absolute;
+  top:12px;
+  right:12px;
+  width:min(240px,calc(100% - 24px));
+  background:rgba(12,14,26,.9);
+  border:1px solid rgba(95,224,176,.45);
+  border-radius:16px;
+  padding:10px;
+  font-size:12px;
+  display:grid;
+  gap:6px;
+}
+#prisonHudBottom{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 14px;
+  background:#0e0f1c;
+  border-top:1px solid var(--line);
+}
+#prisonMinimap{border-radius:10px;border:1px solid var(--line);background:#07070e}
+
+/* ===== PROFILE ===== */
+.hero{
+  display:flex;
+  gap:18px;
+  align-items:center;
+  flex-wrap:wrap;
+  background:linear-gradient(135deg,#27265c,#1b1c36);
+  border:1px solid #3f3d85;
+  border-radius:26px;
+  padding:22px;
+}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;text-align:center}
+.stat div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 8px}
+.stat b{display:block;font:700 22px Unbounded,sans-serif;margin-bottom:2px}
+
+/* ===== AI ===== */
+#v-ai{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+
+/* ===== MODALS & TOASTS ===== */
+dialog{
+  border:1px solid var(--line);
+  border-radius:24px;
+  background:var(--panel);
+  color:var(--ink);
+  width:min(540px,calc(100% - 28px));
+  max-height:88%;
+  padding:20px;
+  overflow:auto;
+}
+dialog::backdrop{background:rgba(8,8,18,.75)}
+.cctv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.cctv-cam{
+  background:#0a0c15;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px;
+  min-height:96px;
+  display:grid;
+  align-content:space-between;
+  font-size:13px;
+}
+#toasts{
+  position:fixed;
+  left:16px;
+  right:16px;
+  bottom:22px;
+  display:grid;
+  gap:8px;
+  justify-items:center;
+  pointer-events:none;
+  z-index:100;
+}
+#toasts div{
+  pointer-events:auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:#f3f1ff;
+  color:#17172b;
+  border-radius:16px;
+  padding:10px 16px;
+  font-weight:700;
+  max-width:460px;
+  box-shadow:0 10px 26px rgba(0,0,0,.35);
+  animation:up .2s ease-out;
+}
+</style>
 </head>
-<body class="bg-nexus-950 text-slate-100 font-sans h-screen overflow-hidden select-none">
+<body>
 
-    <!-- 1. ЭКРАН ВХОДА -->
-    <div id="authScreen" class="fixed inset-0 z-50 bg-nexus-950 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="relative w-full max-w-md bg-nexus-900/95 p-6 sm:p-8 rounded-3xl neon-border neon-glow">
-            <button type="button" onclick="toggleAdminAuthMode()" class="absolute top-4 right-4 w-9 h-9 rounded-xl bg-nexus-800 hover:bg-amber-500/20 border border-slate-700 text-amber-300 flex items-center justify-center">👑</button>
-            <div class="text-center mb-6">
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-cyan-500 flex items-center justify-center text-3xl mb-3">⚡</div>
-                <h1 class="app-brand-title text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-white via-indigo-200 to-purple-300 bg-clip-text text-transparent">NexusChat</h1>
-                <p id="authSubtitle" class="text-slate-400 text-sm mt-1">Месенджер, Друзі, Шортси та 3D Побег из Тюрьмы</p>
-            </div>
+<!-- ===== ЕКРАН АВТОРИЗАЦІЇ ===== -->
+<section id="auth">
+  <canvas id="authcv" aria-hidden="true"></canvas>
+  <div id="authbox">
+    <h1>Nexus Chat</h1>
+    <p class="dim">Чати, друзі, 3D Побег из Тюрьмы, міні-ігри та спільний акаунт.</p>
+    <div class="seg" role="tablist" aria-label="Режим входу">
+      <button type="button" id="mReg" aria-pressed="true">Реєстрація</button>
+      <button type="button" id="mLog" aria-pressed="false">Вхід</button>
+      <button type="button" id="mAdm" aria-pressed="false">👑 Адмін</button>
+    </div>
 
-            <form id="authForm" class="space-y-3.5">
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Ім'я</label>
-                    <input type="text" id="regName" required value="Максим" class="w-full px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Нікнейм</label>
-                    <div class="relative">
-                        <span class="absolute left-3.5 top-2.5 text-slate-500 font-bold">@</span>
-                        <input type="text" id="regUsername" required value="max_pro" class="w-full pl-8 pr-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Номер телефону (UA)</label>
-                    <div class="flex gap-2">
-                        <select id="regCountryCode" class="px-3 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                            <option value="+380">🇺🇦 UA +380</option>
-                            <option value="+48">🇵🇱 PL +48</option>
-                        </select>
-                        <input type="tel" id="regPhone" required placeholder="67 123 45 67" class="w-full px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Електронна пошта</label>
-                    <input type="email" id="regEmail" required placeholder="max@example.com" class="w-full px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                </div>
-                <button type="submit" class="w-full py-3 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold shadow-lg">Увійти в NexusChat 🚀</button>
-            </form>
+    <form id="authForm">
+      <div id="regNameWrap">
+        <label><span class="sm dim">Ім'я</span><input id="regName" maxlength="24" autocomplete="name" placeholder="Твоє ім'я"></label>
+      </div>
+      <label><span class="sm dim">Нікнейм</span><input id="authNick" maxlength="18" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="від 3 до 18 символів"></label>
+      <label><span class="sm dim">Пароль</span><input id="authPass" type="password" maxlength="64" autocomplete="current-password" placeholder="щонайменше 4 символи"></label>
+      <div id="avPickWrap">
+        <span class="sm dim">Твій аватар</span>
+        <div class="pick" id="avPicker"></div>
+      </div>
+      <p id="authErr" role="alert"></p>
+      <button type="submit" class="go" id="authSubmitBtn">Створити акаунт</button>
+      <p class="xs dim">Акаунти зберігаються локально та синхронізуються з Firebase, якщо база доступна.</p>
+    </form>
 
-            <form id="adminAuthForm" class="hidden space-y-4">
-                <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs font-mono">🔒 Вхід лише для адміністратора</div>
-                <input type="text" id="adminLoginInput" placeholder="Логін" class="w-full px-4 py-2.5 rounded-xl bg-nexus-800 border border-amber-500/40 text-white font-mono">
-                <input type="password" id="adminPassInput" placeholder="Пароль" class="w-full px-4 py-2.5 rounded-xl bg-nexus-800 border border-amber-500/40 text-white font-mono">
-                <div class="flex gap-2">
-                    <button type="button" onclick="toggleAdminAuthMode()" class="px-4 py-2.5 rounded-xl bg-nexus-800 text-slate-300 text-sm">← Назад</button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">👑 Увійти як Адмін</button>
-                </div>
-            </form>
+    <form id="adminForm" hidden>
+      <div class="badge warn" style="justify-self:start">🔒 Вхід для адміністратора</div>
+      <label><span class="sm dim">Логін адміністратора</span><input id="admLogin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Введи логін"></label>
+      <label><span class="sm dim">Пароль адміністратора</span><input id="admPass" type="password" autocomplete="off" placeholder="Введи пароль"></label>
+      <p id="admErr" style="color:#ffb0b5;min-height:1.2em;font-size:14px" role="alert"></p>
+      <button type="submit" class="gold">👑 Увійти як Адмін</button>
+    </form>
+  </div>
+</section>
+
+<!-- ===== ГОЛОВНИЙ ДОДАТОК ===== -->
+<div id="app" hidden>
+  <div id="globalBanner" hidden></div>
+  <header id="top">
+    <b>Nexus Chat</b>
+    <span class="badge ok" id="cloudBadge">☁️ Локально</span>
+    <span class="sp"></span>
+    <span class="bal-pill" id="coinsPill">0 🪙</span>
+    <span class="bal-pill" id="cashPill">0 💵</span>
+  </header>
+
+  <nav id="tabs" aria-label="Категорії">
+    <button type="button" data-tab="chat" aria-current="true"><i>💬</i><span>Чати</span></button>
+    <button type="button" data-tab="friends"><i>👥</i><span>Друзі</span></button>
+    <button type="button" data-tab="games"><i>🎮</i><span>Ігри</span></button>
+    <button type="button" data-tab="shorts"><i>🎬</i><span>Шортси</span></button>
+    <button type="button" data-tab="shop"><i>🛍️</i><span>Магазин</span></button>
+    <button type="button" data-tab="rating"><i>🏆</i><span>Рейтинг</span></button>
+    <button type="button" data-tab="profile"><i>👤</i><span>Профіль</span></button>
+    <button type="button" data-tab="ai"><i>🤖</i><span>ІИ</span></button>
+    <button type="button" data-tab="settings"><i>⚙️</i><span>Налаштування</span></button>
+    <button type="button" data-tab="admin" id="adminTabBtn" class="adm-tab" hidden><i>👑</i><span>Адмін</span></button>
+  </nav>
+
+  <main>
+    <!-- ЧАТИ -->
+    <section id="v-chat">
+      <div id="chans"></div>
+      <div class="log" id="chatLog"><div id="chatMessages"></div></div>
+      <form class="comp" id="chatForm">
+        <button type="button" id="callBtn" title="Подзвонити">📞</button>
+        <input id="chatInput" maxlength="400" autocomplete="off" placeholder="Написати повідомлення...">
+        <button type="submit" class="go">Надіслати</button>
+      </form>
+    </section>
+
+    <!-- ДРУЗІ -->
+    <section id="v-friends" hidden>
+      <div class="pad">
+        <div class="card">
+          <h2>👥 Друзі</h2>
+          <p class="sm dim">Додавай друзів за нікнеймом, приймай запити та переходь у приватний чат.</p>
+          <form id="friendForm" class="row wrap">
+            <input id="friendInput" style="flex:1 1 200px" autocomplete="off" placeholder="@нікнейм друга">
+            <button type="submit" class="mint">➕ Додати</button>
+          </form>
         </div>
-    </div>
+        <div id="friendsList" class="list"></div>
+      </div>
+    </section>
 
-    <!-- 2. ГОЛОВНИЙ ДОДАТОК -->
-    <div id="mainApp" class="hidden h-screen w-screen flex flex-col md:flex-row bg-nexus-950">
-        <nav class="order-2 md:order-1 bg-nexus-900 border-t md:border-t-0 md:border-r border-slate-800 flex md:flex-col justify-around md:justify-between items-center py-1.5 md:py-4 px-1 md:px-2 md:w-20 shrink-0 z-30">
-            <div class="hidden md:flex w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 items-center justify-center text-xl">⚡</div>
-            <div class="flex md:flex-col gap-1 w-full md:w-auto justify-around overflow-x-auto">
-                <button onclick="switchTab('chats')" id="nav-chats" class="nav-btn flex flex-col items-center p-2 rounded-2xl bg-indigo-600/20 text-indigo-400 shrink-0"><span class="text-lg">💬</span><span class="text-[10px] font-semibold">Чати</span></button>
-                <button onclick="switchTab('friends')" id="nav-friends" class="nav-btn flex flex-col items-center p-2 rounded-2xl text-slate-400 hover:bg-nexus-800 shrink-0"><span class="text-lg">👥</span><span class="text-[10px] font-semibold">Друзі</span></button>
-                <button onclick="switchTab('games')" id="nav-games" class="nav-btn flex flex-col items-center p-2 rounded-2xl text-slate-400 hover:bg-nexus-800 shrink-0"><span class="text-lg">🎮</span><span class="text-[10px] font-semibold">Ігри</span></button>
-                <button onclick="switchTab('shorts')" id="nav-shorts" class="nav-btn flex flex-col items-center p-2 rounded-2xl text-slate-400 hover:bg-nexus-800 shrink-0"><span class="text-lg">🎬</span><span class="text-[10px] font-semibold">Шортси</span></button>
-                <button onclick="switchTab('shop')" id="nav-shop" class="nav-btn flex flex-col items-center p-2 rounded-2xl text-slate-400 hover:bg-nexus-800 shrink-0"><span class="text-lg">🛍️</span><span class="text-[10px] font-semibold">Магазин</span></button>
-                <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center p-2 rounded-2xl text-slate-400 hover:bg-nexus-800 shrink-0"><span class="text-lg">👤</span><span class="text-[10px] font-semibold">Профіль</span></button>
-                <button onclick="switchTab('ai')" id="nav-ai" class="nav-btn flex flex-col items-center p-2 rounded-2xl text-slate-400 hover:bg-nexus-800 shrink-0"><span class="text-lg">🤖</span><span class="text-[10px] font-semibold">ІИ</span></button>
-                <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center p-2 rounded-2xl text-slate-400 hover:bg-nexus-800 shrink-0"><span class="text-lg">⚙️</span><span class="text-[10px] font-semibold">Налаштування</span></button>
-                <button onclick="switchTab('admin')" id="nav-admin" class="hidden nav-btn flex flex-col items-center p-2 rounded-2xl text-amber-400 hover:bg-amber-500/15 shrink-0"><span class="text-lg">👑</span><span class="text-[10px] font-bold">Адмін</span></button>
+    <!-- ІГРИ -->
+    <section id="v-games" hidden>
+      <div class="pad">
+        <!-- Лобі 3D Побег из Тюрьмы -->
+        <div id="prisonLobbyCard" class="card">
+          <div class="row wrap" style="justify-content:space-between">
+            <div>
+              <h2>🚔 3D Побег из Тюрьмы (1–4)</h2>
+              <p class="sm dim" id="waitingRoomStatus">Вибери роль, кількість гравців та натисни «Грати».</p>
             </div>
-            <div class="hidden md:flex flex-col items-center gap-1 text-[10px] font-bold">
-                <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300"><span class="user-coins-val">150</span> 🪙</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300"><span class="user-cash-val">0</span> 💵</span>
-            </div>
-        </nav>
-
-        <main class="order-1 md:order-2 flex-1 h-[calc(100vh-60px)] md:h-screen overflow-hidden flex flex-col">
-            <div id="globalBanner" class="hidden bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-xs font-semibold px-4 py-1.5 text-center shrink-0"></div>
-
-            <div class="flex-1 overflow-hidden relative">
-                <!-- ЧАТИ -->
-                <section id="tab-chats" class="tab-content h-full flex">
-                    <div class="w-full md:w-80 bg-nexus-900/80 border-r border-slate-800 flex flex-col">
-                        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-                            <h2 class="font-bold text-white">Чати</h2>
-                            <div class="flex gap-1.5 text-[11px] font-bold">
-                                <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300"><span class="user-coins-val">150</span> 🪙</span>
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300"><span class="user-cash-val">0</span> 💵</span>
-                            </div>
-                        </div>
-                        <div id="chatListContainer" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
-                    </div>
-                    <div class="hidden md:flex flex-1 flex-col bg-nexus-950">
-                        <div class="h-14 px-4 bg-nexus-900/80 border-b border-slate-800 flex items-center justify-between">
-                            <div>
-                                <div id="activeChatName" class="font-bold text-white text-sm">Загальний чат</div>
-                                <div id="activeChatStatus" class="text-xs text-emerald-400">Онлайн</div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="startChatCall()" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-200 text-xs font-bold hover:bg-emerald-600/40">📞 Позвонити</button>
-                                <button onclick="switchTab('games')" class="px-3 py-1.5 rounded-xl bg-indigo-600/25 border border-indigo-500/40 text-indigo-200 text-xs font-bold">🎮 До залу</button>
-                            </div>
-                        </div>
-                        <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-                        <form id="messageForm" class="p-3 bg-nexus-900/90 border-t border-slate-800 flex gap-2">
-                            <input type="text" id="messageInput" autocomplete="off" placeholder="Написати повідомлення..." class="flex-1 px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500">
-                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">➤</button>
-                        </form>
-                    </div>
-                </section>
-
-                <!-- ДРУЗІ -->
-                <section id="tab-friends" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-3xl mx-auto space-y-4">
-                        <div class="bg-nexus-900 p-5 rounded-3xl neon-border">
-                            <h2 class="text-xl font-extrabold text-white mb-2">👥 Друзі</h2>
-                            <form id="addFriendForm" class="flex gap-2">
-                                <input type="text" id="friendHandleInput" required placeholder="@нікнейм друга" class="flex-1 px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">➕ Додати</button>
-                            </form>
-                        </div>
-                        <div id="friendsListContainer" class="space-y-2.5"></div>
-                    </div>
-                </section>
-
-                <!-- ІГРИ -->
-                <section id="tab-games" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-5xl mx-auto space-y-5">
-                        <div id="prisonLobbyCard" class="bg-nexus-900 p-5 sm:p-6 rounded-3xl neon-border space-y-4">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div>
-                                    <h2 class="text-2xl font-extrabold text-white">🚔 3D Побег из Тюрьмы (1–4)</h2>
-                                    <p id="waitingRoomStatus" class="text-xs text-amber-300 mt-1">⏳ Зал очікування: вибери параметри та натисни «Грати».</p>
-                                </div>
-                                <div id="lobbyCircleBadge" class="px-4 py-2 rounded-full bg-indigo-600/25 border border-indigo-400/50 text-indigo-200 font-extrabold text-sm">⭕ Зал: 1/2</div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                                <select id="prisonPlayersSelect" onchange="updateLobbyCircle()" class="px-3.5 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white">
-                                    <option value="1">1 гравець (соло)</option>
-                                    <option value="2" selected>2 гравці</option>
-                                    <option value="3">3 гравці</option>
-                                    <option value="4">4 гравці</option>
-                                </select>
-                                <select id="prisonRoleSelect" class="px-3.5 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white">
-                                    <option value="bandit">🦹 Бандит (втеча + 3 сейфи)</option>
-                                    <option value="police">👮 Поліцейський (∞ HP + чипи)</option>
-                                </select>
-                                <select id="lobbyFriendSelect" onchange="updateLobbyCircle()" class="px-3.5 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white"></select>
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                <button onclick="inviteSelectedFriendToPrison()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">📨 Запросити друга</button>
-                                <button onclick="startPrison3DMatch()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">🚀 Грати (Телепорт)</button>
-                            </div>
-                        </div>
-
-                        <div id="prison3DContainer" class="hidden bg-nexus-900 rounded-3xl overflow-hidden neon-border">
-                            <div class="px-4 py-2.5 bg-nexus-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <div class="flex flex-wrap items-center gap-3 font-bold">
-                                    <span id="p3dRoleBadge" class="text-amber-300">🦹 Бандит</span>
-                                    <span>Сейфи: <b id="p3dSafes" class="text-emerald-400">0/3</b></span>
-                                    <span>Канал: <b id="p3dSewerStatus" class="text-lime-400">Закрито (E)</b></span>
-                                    <span>Чипи: <b id="p3dChips" class="text-sky-300">4</b></span>
-                                    <span>HP: <b id="p3dHp" class="text-rose-400">100</b></span>
-                                    <span>Поверх: <b id="p3dFloor" class="text-indigo-300">1/5</b></span>
-                                    <span>Блоки: <b id="p3dBlocks" class="text-cyan-300">5</b></span>
-                                    <span id="p3dWanted" class="text-amber-300">★★☆☆☆</span>
-                                </div>
-                                <div class="flex gap-2">
-                                    <button onclick="toggleCctvModal()" class="px-3 py-1 rounded-lg bg-cyan-600/30 border border-cyan-400/50 text-cyan-200 font-bold">📹 CCTV</button>
-                                    <button id="p3dPatrolBtn" onclick="teleportPoliceToPatrol()" class="hidden px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold">🚔 Патруль</button>
-                                    <button onclick="exitPrison3D()" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold">Вийти</button>
-                                </div>
-                            </div>
-
-                            <div class="relative w-full h-[460px] sm:h-[520px] bg-black">
-                                <div id="prison3DCanvasHost" class="w-full h-full"></div>
-                                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                    <div class="w-4 h-4 rounded-full border-2 border-white/80"></div>
-                                </div>
-                                <div id="policePhoneHud" class="hidden absolute top-3 right-3 w-64 bg-slate-950/90 border border-cyan-400/50 rounded-2xl p-3 text-xs space-y-2">
-                                    <div class="flex items-center justify-between font-extrabold text-cyan-300">
-                                        <span>📱 Телефон Поліції</span>
-                                        <button onclick="toggleCctvModal()" class="pointer-events-auto px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 text-[10px]">Камери</button>
-                                    </div>
-                                    <div id="policeAlertsList" class="max-h-32 overflow-y-auto space-y-1 text-[11px] text-slate-200"></div>
-                                </div>
-                                <div id="hackProgressWrap" class="hidden pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 w-64 bg-slate-950/90 border border-emerald-400/60 rounded-2xl p-2.5 text-center space-y-1.5">
-                                    <div id="hackProgressLabel" class="text-[11px] font-extrabold text-emerald-300">🔓 Злом... 0%</div>
-                                    <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-                                        <div id="hackProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-100" style="width:0%"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="px-4 py-2.5 bg-nexus-950 flex items-center justify-between gap-3">
-                                <div class="text-[11px] text-slate-400">WASD — рух • <b>Space</b> — стрибок • Миша — огляд • <b>E</b> — люк/сейф • <b>Q/Z</b> — поверхи</div>
-                                <canvas id="prisonMinimap" width="120" height="84" class="rounded-lg border border-slate-700 bg-slate-950"></canvas>
-                            </div>
-                        </div>
-
-                        <div id="extraGamesCatalog" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div class="bg-nexus-900 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between gap-3">
-                                <div><div class="text-2xl">🌲</div><div class="font-bold text-white mt-1">99 Ночей у Лісі</div><p class="text-xs text-slate-400">Виживання біля багаття.</p></div>
-                                <button onclick="openMiniGame('forest')" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">▶ Грати</button>
-                            </div>
-                            <div class="bg-nexus-900 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between gap-3">
-                                <div><div class="text-2xl">🥔</div><div class="font-bold text-white mt-1">Чисти Картоплю!</div><p class="text-xs text-slate-400">3D-симулятор кухні.</p></div>
-                                <button onclick="openMiniGame('potato')" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">▶ Грати</button>
-                            </div>
-                            <div class="bg-nexus-900 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between gap-3">
-                                <div><div class="text-2xl">👾</div><div class="font-bold text-white mt-1">Рейд: Кібер-Бос</div><p class="text-xs text-slate-400">Арена босів та фарм 🪙.</p></div>
-                                <button onclick="openMiniGame('boss')" class="w-full py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs">▶ Грати</button>
-                            </div>
-                        </div>
-
-                        <div id="aiGameBuilderCard" class="bg-nexus-900 p-5 rounded-3xl neon-border space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div><h3 class="text-lg font-extrabold text-white">🤖 Створити свою гру з ІИ</h3><p class="text-xs text-slate-400">Вартість: <b class="text-amber-300">50 🪙</b>.</p></div>
-                                <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold">Баланс: <span class="user-coins-val">150</span> 🪙</span>
-                            </div>
-                            <form id="aiCreateGameForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <input type="text" id="aiGameTitle" required placeholder="Назва гри" class="px-3.5 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                                <input type="text" id="aiGameGenre" required placeholder="Жанр" class="px-3.5 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-extrabold text-sm">✨ Створити (50 🪙)</button>
-                            </form>
-                            <div id="aiCustomGamesList" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1"></div>
-                        </div>
-
-                        <div id="miniGameContainer" class="hidden bg-nexus-900 rounded-3xl p-5 neon-border space-y-4">
-                            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                                <h3 id="miniGameTitle" class="text-lg font-extrabold text-white">Міні-гра</h3>
-                                <button onclick="closeMiniGame()" class="px-3 py-1.5 rounded-xl bg-nexus-800 text-slate-200 text-xs font-bold">← До каталогу</button>
-                            </div>
-                            <div id="miniGameBody"></div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ШОРТСІ -->
-                <section id="tab-shorts" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-3xl mx-auto space-y-4">
-                        <div class="bg-nexus-900 p-5 rounded-3xl neon-border">
-                            <h2 class="text-xl font-extrabold text-white mb-2">🎬 Шортси та Мій Канал</h2>
-                            <form id="createShortForm" class="flex gap-2">
-                                <input type="text" id="newShortTitle" required placeholder="Новий кліп..." class="flex-1 px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">Опублікувати</button>
-                            </form>
-                        </div>
-                        <div id="shortsListContainer" class="space-y-3"></div>
-                    </div>
-                </section>
-
-                <!-- МАГАЗИН -->
-                <section id="tab-shop" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-4xl mx-auto bg-nexus-900 p-6 rounded-3xl neon-border space-y-4">
-                        <h2 class="text-2xl font-extrabold text-white">🛍️ Магазин</h2>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <button onclick="buyShopItem('avatar','🤖',50)" class="p-4 rounded-2xl bg-nexus-800 border border-slate-700 text-left"><div class="text-3xl">🤖</div><div class="font-bold mt-2">Кіборг</div><div class="text-xs text-amber-300">50 🪙</div></button>
-                            <button onclick="buyShopItem('avatar','👑',120)" class="p-4 rounded-2xl bg-nexus-800 border border-slate-700 text-left"><div class="text-3xl">👑</div><div class="font-bold mt-2">Король</div><div class="text-xs text-amber-300">120 🪙</div></button>
-                            <button onclick="buyShopItem('cashPack',500,100)" class="p-4 rounded-2xl bg-nexus-800 border border-slate-700 text-left"><div class="text-3xl">💵</div><div class="font-bold mt-2">+500 Купюр</div><div class="text-xs text-amber-300">100 🪙</div></button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ПРОФІЛЬ -->
-                <section id="tab-profile" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-xl mx-auto bg-nexus-900 p-6 rounded-3xl neon-border space-y-3">
-                        <div class="flex items-center gap-4">
-                            <div id="profileAvatar" class="w-16 h-16 rounded-2xl bg-nexus-800 flex items-center justify-center text-3xl">😎</div>
-                            <div>
-                                <h2 id="profileName" class="text-xl font-extrabold text-white">Максим</h2>
-                                <p id="profileHandle" class="text-indigo-400 text-sm">@max_pro</p>
-                                <p id="profilePhone" class="text-slate-400 text-xs"></p>
-                                <p id="profileEmail" class="text-slate-400 text-xs"></p>
-                            </div>
-                        </div>
-                        <div class="pt-3 border-t border-slate-800 flex justify-end">
-                            <button type="button" onclick="logoutAccount()" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 text-xs font-bold">🚪 Вийти з акаунта</button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ІИ -->
-                <section id="tab-ai" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-3xl mx-auto bg-nexus-900 p-6 rounded-3xl neon-border space-y-4">
-                        <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <h2 class="text-2xl font-extrabold text-white">🤖 Nexus AI Асистент</h2>
-                                <p class="text-xs text-slate-400">Швидкі підказки по 3D-Тюрмі, іграх та Firebase.</p>
-                            </div>
-                            <span id="aiStatusBadge" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-bold">🟢 Активний</span>
-                        </div>
-                        <div id="aiChatMessages" class="h-64 overflow-y-auto p-3.5 rounded-2xl bg-nexus-950 border border-slate-800 space-y-2.5 text-sm">
-                            <div class="p-3 rounded-2xl bg-nexus-800 text-slate-100 max-w-md">
-                                <div class="text-[10px] text-indigo-300 font-bold mb-0.5">Nexus AI</div>
-                                Привіт! Запитай мене про тактику втечі, роль поліцейського або підключення бази.
-                            </div>
-                        </div>
-                        <form id="aiChatForm" class="flex gap-2">
-                            <input type="text" id="aiChatInput" required placeholder="Запитати ІИ..." class="flex-1 px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-bold text-sm">Надіслати</button>
-                        </form>
-                    </div>
-                </section>
-
-                <!-- НАЛАШТУВАННЯ -->
-                <section id="tab-settings" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-2xl mx-auto bg-nexus-900 p-6 rounded-3xl neon-border space-y-5">
-                        <div>
-                            <h2 class="text-2xl font-extrabold text-white">⚙️ Налаштування</h2>
-                            <p class="text-xs text-slate-400">Параметри інтерфейсу, ІИ та локального збереження.</p>
-                        </div>
-                        <div class="space-y-3">
-                            <div>
-                                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Мова інтерфейсу</label>
-                                <select id="settingsLangSelect" onchange="saveUserSettings()" class="w-full px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                                    <option value="uk">🇺🇦 Українська</option>
-                                    <option value="ru">🇷🇺 Русский</option>
-                                    <option value="en">🇬🇧 English</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Ім'я ІИ-асистента</label>
-                                <input type="text" id="settingsAiName" value="Nexus AI" onchange="saveUserSettings()" class="w-full px-4 py-2.5 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                            </div>
-                            <label class="flex items-center justify-between p-3.5 rounded-2xl bg-nexus-800 border border-slate-700 cursor-pointer">
-                                <span class="text-sm font-semibold text-white">Автологін при відкритті сайту</span>
-                                <input type="checkbox" id="settingsAutoLogin" checked onchange="saveUserSettings()" class="w-4 h-4 accent-indigo-500">
-                            </label>
-                        </div>
-                        <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
-                            <span id="settingsSavedHint" class="text-xs text-emerald-400">Збережено локально</span>
-                            <button type="button" onclick="saveUserSettings(); showToast('✅ Налаштування збережено!');" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Зберегти</button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- АДМІН-ПАНЕЛЬ -->
-                <section id="tab-admin" class="tab-content hidden h-full overflow-y-auto p-4 sm:p-6">
-                    <div class="max-w-3xl mx-auto space-y-5">
-                        <div class="bg-nexus-900 p-5 sm:p-6 rounded-3xl border border-amber-500/40 space-y-4">
-                            <div class="flex items-center justify-between gap-2">
-                                <div><h2 class="text-2xl font-extrabold text-amber-300">👑 Адмін-панель</h2><p class="text-xs text-slate-400">Керування NexusChat, банером та балансом.</p></div>
-                                <span class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-bold">ROOT ACCESS</span>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                                <div class="p-3.5 rounded-2xl bg-nexus-800 border border-slate-700"><div class="text-slate-400">Друзів у базі</div><div class="text-xl font-extrabold text-white mt-0.5" id="adminFriendsCount">0</div></div>
-                                <div class="p-3.5 rounded-2xl bg-nexus-800 border border-slate-700"><div class="text-slate-400">Поточний баланс</div><div class="text-xl font-extrabold text-amber-300 mt-0.5"><span class="user-coins-val">0</span> 🪙 / <span class="user-cash-val">0</span> 💵</div></div>
-                            </div>
-                            <div class="space-y-2 pt-2 border-t border-slate-800">
-                                <label class="block text-xs font-bold uppercase text-slate-400">📢 Глобальний банер для всіх</label>
-                                <div class="flex gap-2">
-                                    <input type="text" id="adminBannerInput" placeholder="Текст оголошення..." class="flex-1 px-3.5 py-2 rounded-xl bg-nexus-800 border border-slate-700 text-white text-sm">
-                                    <button type="button" onclick="adminSetBanner()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">Показати</button>
-                                    <button type="button" onclick="adminClearBanner()" class="px-3 py-2 rounded-xl bg-nexus-800 text-slate-300 text-sm">✕</button>
-                                </div>
-                            </div>
-                            <div class="space-y-2 pt-2 border-t border-slate-800">
-                                <label class="block text-xs font-bold uppercase text-slate-400">💰 Швидке нарахування</label>
-                                <div class="flex flex-wrap gap-2">
-                                    <button type="button" onclick="adminGiveCurrency('coins', 500)" class="px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold text-xs">+500 🪙</button>
-                                    <button type="button" onclick="adminGiveCurrency('cash', 500)" class="px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-xs">+500 💵</button>
-                                </div>
-                            </div>
-                            <div class="space-y-2 pt-3 border-t border-slate-800">
-                                <div class="flex items-center justify-between">
-                                    <label class="block text-xs font-bold uppercase text-slate-400">👥 Усі створені акаунти</label>
-                                    <span id="adminAccountsCount" class="text-xs font-bold text-amber-300">0</span>
-                                </div>
-                                <div id="adminAccountsList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </main>
-    </div>
-
-    <!-- МОДАЛКА ДЗВІНКА -->
-    <div id="callModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-nexus-900 rounded-3xl neon-border p-6 text-center space-y-4">
-            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-3xl animate-pulse">📞</div>
-            <div><h3 id="callModalName" class="font-extrabold text-white text-lg">Друг</h3><p id="callModalStatus" class="text-xs text-emerald-400 font-mono mt-1">З'єднання...</p></div>
-            <div id="screenSharePreviewWrap" class="hidden rounded-2xl overflow-hidden border border-cyan-500/40 bg-black"><video id="screenShareVideo" autoplay playsinline muted class="w-full max-h-52 object-contain"></video></div>
-            <div id="remoteVideoWrap" class="hidden rounded-2xl overflow-hidden border border-emerald-500/40 bg-black"><video id="remoteCallVideo" autoplay playsinline class="w-full max-h-52 object-contain"></video></div>
-            <div class="flex gap-2">
-                <button id="screenShareBtn" onclick="toggleScreenShare()" class="flex-1 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm">🖥️ Екран</button>
-                <button onclick="endChatCall()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">📵 Завершити</button>
-            </div>
+            <span class="badge" id="lobbyCircleBadge">⭕ Зал: 1/2</span>
+          </div>
+          <div class="grid3">
+            <label><span class="xs dim">Кількість гравців</span>
+              <select id="prisonPlayersSelect">
+                <option value="1">1 гравець (соло)</option>
+                <option value="2" selected>2 гравці</option>
+                <option value="3">3 гравці</option>
+                <option value="4">4 гравці</option>
+              </select>
+            </label>
+            <label><span class="xs dim">Твоя роль</span>
+              <select id="prisonRoleSelect">
+                <option value="bandit">🦹 Бандит (втеча + 3 сейфи)</option>
+                <option value="police">👮 Поліцейський (патруль + CCTV)</option>
+              </select>
+            </label>
+            <label><span class="xs dim">Друг у зал</span>
+              <select id="lobbyFriendSelect"></select>
+            </label>
+          </div>
+          <div class="row wrap">
+            <button type="button" class="go" id="invitePrisonBtn">📨 Запросити друга</button>
+            <button type="button" class="mint" id="startPrisonBtn">🚀 Грати (Телепорт)</button>
+          </div>
         </div>
-    </div>
 
-    <!-- CCTV МОДАЛКА -->
-    <div id="cctvModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-        <div class="w-full max-w-2xl bg-nexus-900 rounded-3xl neon-border p-4 space-y-3">
-            <div class="flex items-center justify-between"><h3 class="font-extrabold text-cyan-300 text-sm">📹 Кімната камер спостереження (CCTV)</h3><button onclick="toggleCctvModal()" class="px-3 py-1 rounded-xl bg-rose-600 text-white text-xs font-bold">✕</button></div>
-            <div class="grid grid-cols-2 gap-3" id="cctvGrid"></div>
+        <!-- 3D Арена -->
+        <div id="prison3DWrap" hidden>
+          <div id="prisonHudTop">
+            <div class="row wrap" style="gap:12px">
+              <span id="p3dRoleBadge" style="color:var(--gold)">🦹 Бандит</span>
+              <span>Сейфи: <b id="p3dSafes" style="color:var(--mint)">0/3</b></span>
+              <span>Канал: <b id="p3dSewer" style="color:var(--mint)">Закрито (E)</b></span>
+              <span>HP: <b id="p3dHp" style="color:var(--pink)">100</b></span>
+              <span>Поверх: <b id="p3dFloor" style="color:var(--ind)">1/5</b></span>
+            </div>
+            <div class="row">
+              <button type="button" id="cctvBtn" style="min-height:36px;padding:0 12px;font-size:13px">📹 CCTV</button>
+              <button type="button" id="patrolBtn" hidden style="min-height:36px;padding:0 12px;font-size:13px" class="go">🚔 Патруль</button>
+              <button type="button" id="exitPrisonBtn" style="min-height:36px;padding:0 12px;font-size:13px" class="no">Вийти</button>
+            </div>
+          </div>
+          <div id="prisonStage">
+            <div id="prisonCanvasHost"></div>
+            <div id="prisonCrosshair"><span></span></div>
+            <div id="policeHudBox" hidden>
+              <strong style="color:var(--mint)">📱 Телефон Поліції</strong>
+              <div id="policeAlerts" class="xs dim">Камери активні. Патрулювання.</div>
+            </div>
+          </div>
+          <div id="prisonHudBottom">
+            <span class="xs dim">WASD / стрілки — рух • <b>E</b> — взаємодія (сейф/люк) • <b>Q/Z</b> — поверхи</span>
+            <canvas id="prisonMinimap" width="120" height="80"></canvas>
+          </div>
         </div>
+
+        <!-- Міні-ігри -->
+        <div id="extraGamesCatalog" class="grid3">
+          <div class="card">
+            <div style="font-size:28px">🌲</div>
+            <h3>99 Ночей у Лісі</h3>
+            <p class="sm dim">Виживання біля багаття та фарм монет.</p>
+            <button type="button" class="mint" onclick="openMiniGame('forest')">▶ Грати</button>
+          </div>
+          <div class="card">
+            <div style="font-size:28px">🥔</div>
+            <h3>Чисти Картоплю!</h3>
+            <p class="sm dim">Кухонний челендж на швидкість і монети.</p>
+            <button type="button" class="gold" onclick="openMiniGame('potato')">▶ Грати</button>
+          </div>
+          <div class="card">
+            <div style="font-size:28px">👾</div>
+            <h3>Рейд: Кібер-Бос</h3>
+            <p class="sm dim">Арена босів із нагородою в 🪙.</p>
+            <button type="button" class="no" onclick="openMiniGame('boss')">▶ Грати</button>
+          </div>
+        </div>
+
+        <!-- Ігри з Nexus 2: Пісочниця + Настільні/Аркадні -->
+        <div class="card">
+          <div class="row wrap" style="justify-content:space-between">
+            <div>
+              <h3>🌌 Світи та ігри з Nexus 2</h3>
+              <p class="sm dim">Нічна пісочниця з блоками, хрестики-нулики, 4 в ряд та КНП.</p>
+            </div>
+            <button type="button" class="go" id="openSandboxBtn">🧱 Увійти у Пісочницю</button>
+          </div>
+          <div class="gm-cards">
+            <div class="gm-card" style="background:linear-gradient(135deg,#9391ff,#c3c1ff)">
+              <div>❌⭕ Хрестики-нулики</div>
+              <div class="row">
+                <button type="button" onclick="startBoardGame('ttt')">Грати</button>
+                <button type="button" class="alt" onclick="publishOpenGame('ttt','Хрестики-нулики')">У лобі</button>
+              </div>
+            </div>
+            <div class="gm-card" style="background:linear-gradient(135deg,#5fe0b0,#a9f3d7)">
+              <div>🔴 4 в ряд</div>
+              <div class="row">
+                <button type="button" onclick="startBoardGame('c4')">Грати</button>
+                <button type="button" class="alt" onclick="publishOpenGame('c4','4 в ряд')">У лобі</button>
+              </div>
+            </div>
+            <div class="gm-card" style="background:linear-gradient(135deg,#ffd45e,#ff9fb2)">
+              <div>✌️ Камінь, ножиці, папір</div>
+              <div class="row">
+                <button type="button" onclick="startBoardGame('rps')">Грати</button>
+                <button type="button" class="alt" onclick="publishOpenGame('rps','Камінь, ножиці, папір')">У лобі</button>
+              </div>
+            </div>
+          </div>
+          <div id="openGamesList" class="list"></div>
+        </div>
+
+        <!-- Активна настільна / аркадна гра Nexus 2 -->
+        <div id="boardGameCard" class="card" hidden>
+          <div class="row wrap" style="justify-content:space-between">
+            <h3 id="boardGameTitle">Гра</h3>
+            <div class="row">
+              <button type="button" onclick="resetBoardGame()">↻ Заново</button>
+              <button type="button" class="no" onclick="closeBoardGame()">Закрити</button>
+            </div>
+          </div>
+          <div id="boardGameBody" class="board-wrap"></div>
+        </div>
+
+        <!-- Відкрита міні-гра -->
+        <div id="miniGameCard" class="card" hidden>
+          <div class="row wrap" style="justify-content:space-between">
+            <h3 id="miniGameTitle">Міні-гра</h3>
+            <button type="button" onclick="closeMiniGame()">← До каталогу</button>
+          </div>
+          <div id="miniGameBody" class="row wrap"></div>
+        </div>
+
+        <!-- Конструктор ігор з ІІ -->
+        <div class="card">
+          <div class="row wrap" style="justify-content:space-between">
+            <div>
+              <h3>🤖 Створити свою гру з ІИ</h3>
+              <p class="sm dim">Вартість створення: <b style="color:var(--gold)">50 🪙</b>.</p>
+            </div>
+            <span class="badge warn" id="aiGameBal">Баланс: 0 🪙</span>
+          </div>
+          <form id="aiCreateGameForm" class="grid3">
+            <input id="aiGameTitle" required maxlength="40" placeholder="Назва гри">
+            <input id="aiGameGenre" required maxlength="30" placeholder="Жанр">
+            <button type="submit" class="go">✨ Створити (50 🪙)</button>
+          </form>
+          <div id="aiCustomGamesList" class="grid3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ШОРТСИ (NEXUS 2) -->
+    <section id="v-shorts" hidden>
+      <div id="shortsFeed"></div>
+      <button type="button" class="go" id="newShortBtn">+ Шортс</button>
+    </section>
+
+    <!-- МАГАЗИН -->
+    <section id="v-shop" hidden>
+      <div class="pad">
+        <div class="card">
+          <h2>🛍️ Магазин</h2>
+          <p class="sm dim">Купуй нові аватари, титули та паки купюр за монети 🪙.</p>
+        </div>
+        <div class="shop" id="shopGrid"></div>
+      </div>
+    </section>
+
+    <!-- РЕЙТИНГ -->
+    <section id="v-rating" hidden>
+      <div class="pad">
+        <div class="card">
+          <div class="row wrap" style="justify-content:space-between">
+            <div>
+              <h2>🏆 Рейтинг гравців</h2>
+              <p class="sm dim">Топ за монетами 🪙 та купюрами 💵. Гравці з увімкненим приховуванням у списку не відображаються.</p>
+            </div>
+            <label class="row" style="background:#0c0c15;border:1px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer">
+              <input type="checkbox" id="hideRatingToggle" style="width:20px;min-height:20px;accent-color:var(--ind)">
+              <span class="sm">Приховати мене в рейтингу</span>
+            </label>
+          </div>
+        </div>
+        <div id="ratingList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ПРОФІЛЬ -->
+    <section id="v-profile" hidden>
+      <div class="pad">
+        <div class="hero">
+          <div class="av big" id="profAvatar">😎</div>
+          <div style="flex:1 1 220px">
+            <h2 id="profName">Гравець</h2>
+            <p class="dim" id="profNick">@player</p>
+            <div class="row wrap" style="margin-top:8px">
+              <span class="badge" id="profRole">Гравець</span>
+              <span class="badge ok" id="profSync">Локально</span>
+            </div>
+          </div>
+          <button type="button" class="no" id="logoutBtn">🚪 Вийти з акаунта</button>
+        </div>
+        <div class="stat">
+          <div><b id="stCoins">0</b><span class="xs dim">Монети 🪙</span></div>
+          <div><b id="stCash">0</b><span class="xs dim">Купюри 💵</span></div>
+          <div><b id="stFriends">0</b><span class="xs dim">Друзі</span></div>
+          <div><b id="stShorts">0</b><span class="xs dim">Шортси</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ІИ -->
+    <section id="v-ai" hidden>
+      <div class="log" id="aiLog"><div id="aiMessages"></div></div>
+      <form class="comp" id="aiForm">
+        <input id="aiInput" maxlength="600" autocomplete="off" placeholder="Запитай у Nexus AI...">
+        <button type="submit" class="go">Запитати</button>
+      </form>
+    </section>
+
+    <!-- НАЛАШТУВАННЯ -->
+    <section id="v-settings" hidden>
+      <div class="pad">
+        <div class="card">
+          <h2>⚙️ Налаштування</h2>
+          <p class="sm dim">Параметри інтерфейсу, ІІ-асистента та автологіну.</p>
+          <div class="grid2">
+            <label><span class="xs dim">Мова інтерфейсу</span>
+              <select id="setLang">
+                <option value="uk">🇺🇦 Українська</option>
+                <option value="ru">🇷🇺 Русский</option>
+                <option value="en">🇬🇧 English</option>
+              </select>
+            </label>
+            <label><span class="xs dim">Ім'я ІИ-асистента</span>
+              <input id="setAiName" maxlength="24" value="Nexus AI">
+            </label>
+          </div>
+          <label class="row" style="background:#0c0c15;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer">
+            <span class="sp sm">Автоматичний вхід при відкритті</span>
+            <input type="checkbox" id="setAutoLogin" style="width:20px;min-height:20px;accent-color:var(--ind)" checked>
+          </label>
+          <div class="row wrap" style="justify-content:space-between">
+            <span class="xs dim" id="setHint">Готово до збереження</span>
+            <button type="button" class="go" id="saveSettingsBtn">Зберегти</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- АДМІН-ПАНЕЛЬ -->
+    <section id="v-admin" hidden>
+      <div class="pad">
+        <div class="card" style="border-color:rgba(255,212,94,.4)">
+          <div class="row wrap" style="justify-content:space-between">
+            <div>
+              <h2 style="color:var(--gold)">👑 Адмін-панель</h2>
+              <p class="sm dim">Глобальний банер, валюта та список зареєстрованих акаунтів.</p>
+            </div>
+            <span class="badge warn">ADMIN ACCESS</span>
+          </div>
+          <div class="stat">
+            <div><b id="admAccCount">0</b><span class="xs dim">Акаунти</span></div>
+            <div><b id="admFriendsCount">0</b><span class="xs dim">Друзі</span></div>
+            <div><b id="admCoinsCount">0</b><span class="xs dim">Монети 🪙</span></div>
+            <div><b id="admCashCount">0</b><span class="xs dim">Купюри 💵</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📢 Глобальний банер для всіх</h3>
+          <div class="row wrap">
+            <input id="admBannerInput" style="flex:1 1 220px" maxlength="160" placeholder="Текст оголошення...">
+            <button type="button" class="gold" id="admBannerShowBtn">Показати</button>
+            <button type="button" id="admBannerClearBtn">✕ Сховати</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>💰 Швидке нарахування собі</h3>
+          <div class="row wrap">
+            <button type="button" class="gold" onclick="adminGiveSelf('coins',500)">+500 🪙</button>
+            <button type="button" class="mint" onclick="adminGiveSelf('cash',500)">+500 💵</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>👥 Список акаунтів</h3>
+          <div id="admAccountsList" class="list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- CCTV МОДАЛКА -->
+<dialog id="cctvDlg">
+  <div class="row" style="justify-content:space-between">
+    <h3 style="color:var(--mint)">📹 Камери спостереження (CCTV)</h3>
+    <button type="button" class="no" style="min-height:36px;padding:0 12px" onclick="document.getElementById('cctvDlg').close()">✕</button>
+  </div>
+  <div class="cctv-grid">
+    <div class="cctv-cam"><span class="badge ok">CAM 01 • Сектор А</span><span class="xs dim">Коридор камер • Руху немає</span></div>
+    <div class="cctv-cam"><span class="badge ok">CAM 02 • Сейфи</span><span class="xs dim">Сховище • Усі сейфи цілі</span></div>
+    <div class="cctv-cam"><span class="badge warn">CAM 03 • Каналізація</span><span class="xs dim">Люк закрито</span></div>
+    <div class="cctv-cam"><span class="badge ok">CAM 04 • Двір</span><span class="xs dim">Периметр під охороною</span></div>
+  </div>
+</dialog>
+
+<!-- МОДАЛКА ДЗВІНКА -->
+<dialog id="callDlg">
+  <div style="text-align:center;display:grid;gap:14px">
+    <div style="font-size:48px">📞</div>
+    <h3 id="callName">Загальний чат</h3>
+    <p class="sm dim" id="callStatus">З'єднання...</p>
+    <div class="row" style="justify-content:center">
+      <button type="button" class="no" onclick="endCall()">📵 Завершити</button>
     </div>
+  </div>
+</dialog>
 
-    <div id="toastBox" class="fixed bottom-20 right-4 z-[120] opacity-0 transition-opacity pointer-events-none">
-        <div id="toastText" class="px-4 py-2.5 rounded-2xl bg-nexus-800 border border-indigo-500/50 text-white text-sm shadow-xl"></div>
+<!-- МОДАЛКА СТВОРЕННЯ ШОРТСІВ -->
+<dialog id="shortDlg">
+  <form id="shortForm" style="display:grid;gap:12px">
+    <div class="row" style="justify-content:space-between">
+      <h3>🎬 Новий Відео-Шортс</h3>
+      <button type="button" class="no" style="min-height:36px;padding:0 12px" onclick="document.getElementById('shortDlg').close()">✕</button>
     </div>
+    <label><span class="xs dim">Підпис до відео</span>
+      <textarea id="shortTitle" rows="2" maxlength="160" required placeholder="Напиши щось круте для стрічки..."></textarea>
+    </label>
+    <label><span class="xs dim">Посилання на відео (.mp4 / .webm)</span>
+      <input id="shortVideoUrl" type="url" placeholder="https://example.com/video.mp4">
+    </label>
+    <label><span class="xs dim">Або завантаж відео з пристрою</span>
+      <input id="shortVideoFile" type="file" accept="video/*">
+    </label>
+    <label><span class="xs dim">Фоновий емодзі (якщо без відео)</span>
+      <select id="shortEmoji">
+        <option value="🔥">🔥 Вогонь</option>
+        <option value="🚀">🚀 Космос</option>
+        <option value="🎮">🎮 Ігри</option>
+        <option value="💜">💜 Неон</option>
+        <option value="⚡">⚡ Енергія</option>
+        <option value="👑">👑 Топ</option>
+      </select>
+    </label>
+    <button type="submit" class="go">Опублікувати</button>
+  </form>
+</dialog>
 
-    <script>
-        const byId = id => document.getElementById(id);
-        const setText = (id, v) => { const el = byId(id); if (el) el.textContent = v; };
-        let toastTimer = null;
-        function showToast(msg) {
-            setText('toastText', msg);
-            const b = byId('toastBox'); b.classList.remove('opacity-0');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => b.classList.add('opacity-0'), 2800);
+<!-- ПІСОЧНИЦЯ (NEXUS 2) -->
+<div id="sandboxOverlay" hidden>
+  <div id="sandboxTop">
+    <button type="button" id="closeSandboxBtn">← Вийти</button>
+    <span class="badge" id="sandboxPosBadge">X: 0 • Y: 0</span>
+    <span class="badge" id="sandboxHint">ЛКМ/Тап — блок • ПКМ/🧹 — стерти</span>
+    <form id="sandboxSayForm" class="row" style="flex:1 1 220px;gap:6px">
+      <input id="sandboxSayInput" maxlength="160" autocomplete="off" placeholder="Скажи всім у світі...">
+      <button type="submit" class="go" style="min-height:40px">💬</button>
+    </form>
+  </div>
+  <canvas id="sandboxCanvas"></canvas>
+  <div id="sandboxJoy" aria-hidden="true"><i></i></div>
+  <div id="sandboxHotbar"></div>
+</div>
+
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const byId = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+
+  const STORAGE_ACCOUNTS = 'nexus_chat_accounts_v2';
+  const STORAGE_ACTIVE = 'nexus_chat_active_v2';
+  const STORAGE_DATA = 'nexus_chat_data_v2';
+
+  const AVATARS = ['😎','🤖','🦊','🐱','🐺','🦁','🐼','🐸','🚀','⚡','👑','🎮'];
+  const SHOP_ITEMS = [
+    { id:'av_robot', type:'avatar', icon:'🤖', name:'Кіборг', price:50 },
+    { id:'av_fox', type:'avatar', icon:'🦊', name:'Лис', price:60 },
+    { id:'av_crown', type:'avatar', icon:'👑', name:'Король', price:120 },
+    { id:'av_rocket', type:'avatar', icon:'🚀', name:'Ракета', price:90 },
+    { id:'cash_250', type:'cash', val:250, icon:'💵', name:'+250 Купюр', price:60 },
+    { id:'cash_500', type:'cash', val:500, icon:'💰', name:'+500 Купюр', price:100 }
+  ];
+
+  // Firebase config from index (1).html
+  const NEXUS_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDpoHTBCwhdTUBREVSbBZN3wOLCRK9b4Gk",
+    authDomain: "nexus-dd02d.firebaseapp.com",
+    databaseURL: "https://nexus-dd02d-default-rtdb.firebaseio.com",
+    projectId: "nexus-dd02d",
+    storageBucket: "nexus-dd02d.firebasestorage.app",
+    messagingSenderId: "863434831927",
+    appId: "1:863434831927:web:ed8d99d3a9d366b97067b2",
+    measurementId: "G-K41ZQZPYV9"
+  };
+
+  let fbRtdb = null;
+  let fbDb = null;
+  let fbReady = false;
+
+  let authMode = 'reg';
+  let selectedAvatar = AVATARS[0];
+  let currentUser = null;
+  let activeChatId = 'general';
+  let callTimer = null;
+  let callSec = 0;
+
+  let state = {
+    chats: [
+      { id:'general', name:'Загальний чат', messages:[{ sender:'Система', username:'system', text:'Ласкаво просимо до Nexus Chat! Пиши друзям або заходь у 3D Побег из Тюрьмы.', ts:Date.now() }] }
+    ],
+    friends: [
+      { handle:'demo_friend', name:'Тестовий Друг', avatar:'🦊', status:'pending' }
+    ],
+    shorts: [
+      {
+        title:'Демо-відео шортс: перша втеча з 3D-Тюрми!',
+        videoUrl:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+        emoji:'🔥',
+        author:'demo_friend',
+        avatar:'🦊',
+        likes:12,
+        ts:Date.now()
+      }
+    ],
+    aiGames: [],
+    openGames: [],
+    aiChat: [
+      { role:'ai', sender:'Nexus AI', text:'Привіт! Я можу підказати тактику для 3D Побег из Тюрьмы, Пісочниці, настільних ігор або міні-ігор.', ts:Date.now() }
+    ],
+    banner: { active:false, text:'' }
+  };
+
+  // --- Toast ---
+  function toast(text) {
+    const host = byId('toasts');
+    const el = document.createElement('div');
+    el.textContent = text;
+    host.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  // --- Simple non-reversible hash for local password check ---
+  function hashPass(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'h' + (h >>> 0).toString(16);
+  }
+
+  // --- Storage helpers ---
+  function loadAccounts() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_ACCOUNTS) || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) { return {}; }
+  }
+  function saveAccounts(acc) {
+    try { localStorage.setItem(STORAGE_ACCOUNTS, JSON.stringify(acc)); } catch (_) {}
+  }
+  function formatCoins(user) {
+    return user?.isAdmin ? '∞' : String(user?.coins ?? 0);
+  }
+  function formatCash(user) {
+    return user?.isAdmin ? '∞' : String(user?.cash ?? 0);
+  }
+  function getRatingScore(user) {
+    if (user?.isAdmin) return Number.POSITIVE_INFINITY;
+    return (Number(user?.coins) || 0) + (Number(user?.cash) || 0);
+  }
+  function loadLocalData() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_DATA) || 'null');
+      if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.chats) && parsed.chats.length) state.chats = parsed.chats;
+        if (Array.isArray(parsed.friends) && parsed.friends.length) state.friends = parsed.friends;
+        if (Array.isArray(parsed.shorts) && parsed.shorts.length) state.shorts = parsed.shorts;
+        if (Array.isArray(parsed.aiGames)) state.aiGames = parsed.aiGames;
+        if (Array.isArray(parsed.aiChat) && parsed.aiChat.length) state.aiChat = parsed.aiChat;
+        if (parsed.banner && typeof parsed.banner === 'object') state.banner = parsed.banner;
+      }
+    } catch (_) {}
+  }
+  function saveLocalData() {
+    try { localStorage.setItem(STORAGE_DATA, JSON.stringify(state)); } catch (_) {}
+  }
+
+  // --- Firebase ---
+  function initFirebase() {
+    try {
+      if (!window.firebase || !NEXUS_FIREBASE_CONFIG.projectId) return;
+      if (!firebase.apps.length) firebase.initializeApp(NEXUS_FIREBASE_CONFIG);
+      if (typeof firebase.database === 'function') fbRtdb = firebase.database();
+      if (typeof firebase.firestore === 'function') fbDb = firebase.firestore();
+      fbReady = Boolean(fbRtdb || fbDb);
+      if (fbReady) {
+        byId('cloudBadge').textContent = '☁️ Firebase підключено';
+        byId('profSync').textContent = 'Firebase + Локально';
+        listenCloud();
+      }
+    } catch (_) {
+      fbReady = false;
+      byId('cloudBadge').textContent = '☁️ Локально';
+    }
+  }
+
+  function syncUserToCloud() {
+    if (!fbReady || !currentUser) return;
+    const payload = {
+      name: currentUser.name,
+      username: currentUser.username,
+      coins: currentUser.isAdmin ? 'Infinity' : currentUser.coins,
+      cash: currentUser.isAdmin ? 'Infinity' : currentUser.cash,
+      avatar: currentUser.avatar,
+      isAdmin: Boolean(currentUser.isAdmin),
+      hideFromLeaderboard: Boolean(currentUser.hideFromLeaderboard),
+      settings: currentUser.settings,
+      inventory: currentUser.inventory || [],
+      updatedAt: Date.now()
+    };
+    try {
+      if (fbRtdb) fbRtdb.ref('users/' + currentUser.username).update(payload).catch(() => {});
+      if (fbDb) fbDb.collection('users').doc(currentUser.username).set(payload, { merge: true }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function listenCloud() {
+    if (!fbRtdb) return;
+    try {
+      fbRtdb.ref('config/banner').on('value', snap => {
+        const val = snap.val();
+        if (val && typeof val === 'object') {
+          state.banner = { active: Boolean(val.active), text: String(val.text || '') };
+          renderBanner();
         }
-
-        function refreshBalancesUI() {
-            if (!currentUser) return;
-            document.querySelectorAll('.user-coins-val').forEach(el => { el.textContent = String(currentUser.coins ?? 0); });
-            document.querySelectorAll('.user-cash-val').forEach(el => { el.textContent = String(currentUser.cash ?? 0); });
-            setText('profileName', currentUser.name || '');
-            setText('profileHandle', '@' + (currentUser.username || ''));
-            setText('profilePhone', currentUser.phone || '');
-            setText('profileEmail', currentUser.email || '');
-            setText('profileAvatar', currentUser.avatar || '😎');
-            persistAccount(currentUser);
-            saveUserToCloud();
+      }, () => {});
+      fbRtdb.ref('messages/general').limitToLast(40).on('value', snap => {
+        const raw = snap.val();
+        if (!raw || typeof raw !== 'object') return;
+        const msgs = Object.values(raw).sort((a, b) => (a.ts || a.createdAt || 0) - (b.ts || b.createdAt || 0));
+        if (msgs.length) {
+          state.chats[0].messages = msgs.map(m => ({
+            sender: m.sender || 'Гравець',
+            username: m.username || '',
+            text: m.text || '',
+            ts: m.ts || m.createdAt || Date.now()
+          }));
+          renderChat();
         }
-
-        let currentUser = null;
-        let activeChatId = 'general';
-        let fbDb = null;
-        let fbRtdb = null;
-        let fbReady = false;
-        const ACCOUNTS_STORAGE_KEY = 'nexus_accounts_v1';
-        const ACTIVE_ACCOUNT_KEY = 'nexus_active_account_v1';
-
-        function loadSavedAccounts() {
-            try {
-                const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
-                const parsed = raw ? JSON.parse(raw) : {};
-                return parsed && typeof parsed === 'object' ? parsed : {};
-            } catch (_) { return {}; }
-        }
-
-        function persistAccount(user) {
-            if (!user || !user.username) return;
-            const accounts = loadSavedAccounts();
-            accounts[user.username] = { ...accounts[user.username], ...user };
-            try {
-                localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
-                localStorage.setItem(ACTIVE_ACCOUNT_KEY, user.username);
-            } catch (_) {}
-        }
-
-        const chatsData = [
-            { id: 'general', name: 'Загальний чат', avatar: '💬', status: 'Онлайн', messages: [{ sender: 'Система', text: 'Ласкаво просимо до NexusChat!', isMe: false, createdAt: Date.now() }] }
-        ];
-        const friendsList = [
-            { name: 'Макс', handle: 'max_friend', online: true, friendReady: false }
-        ];
-        const shortsData = [
-            { title: 'Перша втеча з 3D-Тюрми!', likes: 12 }
-        ];
-
-        function toggleAdminAuthMode() {
-            byId('authForm')?.classList.toggle('hidden');
-            byId('adminAuthForm')?.classList.toggle('hidden');
-        }
-
-        function switchTab(tab) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            byId('tab-' + tab)?.classList.remove('hidden');
-            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('bg-indigo-600/20', 'text-indigo-400'));
-            byId('nav-' + tab)?.classList.add('bg-indigo-600/20', 'text-indigo-400');
-            if (tab === 'admin') { setText('adminFriendsCount', String(friendsList.length)); renderAdminAccountsList(); }
-        }
-
-        function openApp() {
-            byId('authScreen')?.classList.add('hidden');
-            byId('mainApp')?.classList.remove('hidden');
-            byId('nav-admin')?.classList.toggle('hidden', !currentUser?.isAdmin);
-            refreshBalancesUI();
-            loadUserSettingsUI();
-            renderChats();
-            renderMessages();
-            renderFriends();
-            renderShorts();
-            updateLobbyCircle();
-            renderAdminAccountsList();
-            initNexusFirebase();
-        }
-
-        function logoutAccount() {
-            try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) {}
-            currentUser = null;
-            byId('mainApp')?.classList.add('hidden');
-            byId('authScreen')?.classList.remove('hidden');
-        }
-
-        byId('authForm')?.addEventListener('submit', e => {
-            e.preventDefault();
-            const username = (byId('regUsername')?.value.trim() || 'player').replace(/^@/, '');
-            const saved = loadSavedAccounts()[username];
-            currentUser = saved || {
-                name: byId('regName')?.value.trim() || username,
-                username,
-                phone: (byId('regCountryCode')?.value || '+380') + ' ' + (byId('regPhone')?.value.trim() || ''),
-                email: byId('regEmail')?.value.trim() || '',
-                coins: 150,
-                cash: 0,
-                avatar: '😎',
-                isAdmin: false,
-                settings: { lang: 'uk', aiName: 'Nexus AI', autoLogin: true }
+      }, () => {});
+      fbRtdb.ref('shorts').limitToLast(30).on('value', snap => {
+        const raw = snap.val();
+        if (!raw || typeof raw !== 'object') return;
+        state.shorts = Object.entries(raw).map(([id, s]) => ({
+          id, title: s.title || '', author: s.author || 'player', likes: Number(s.likes || 0), ts: s.ts || s.createdAt || Date.now()
+        })).sort((a, b) => b.ts - a.ts);
+        renderShorts();
+      }, () => {});
+      fbRtdb.ref('ai_games').limitToLast(20).on('value', snap => {
+        const raw = snap.val();
+        if (!raw || typeof raw !== 'object') return;
+        state.aiGames = Object.values(raw).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderAiGames();
+      }, () => {});
+      fbRtdb.ref('open_games').limitToLast(20).on('value', snap => {
+        const raw = snap.val();
+        if (!raw || typeof raw !== 'object') return;
+        state.openGames = Object.values(raw).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        renderOpenGames();
+      }, () => {});
+      fbRtdb.ref('users').on('value', snap => {
+        const cloudUsers = snap.val();
+        if (!cloudUsers || typeof cloudUsers !== 'object') return;
+        const acc = loadAccounts();
+        Object.entries(cloudUsers).forEach(([uname, u]) => {
+          if (u && typeof u === 'object') {
+            const isAdm = Boolean(u.isAdmin);
+            acc[uname] = {
+              ...(acc[uname] || {}),
+              name: u.name || uname,
+              username: uname,
+              coins: isAdm ? Number.POSITIVE_INFINITY : Number(u.coins ?? 0),
+              cash: isAdm ? Number.POSITIVE_INFINITY : Number(u.cash ?? 0),
+              avatar: u.avatar || '😎',
+              isAdmin: isAdm,
+              hideFromLeaderboard: Boolean(u.hideFromLeaderboard)
             };
-            persistAccount(currentUser);
-            openApp();
+          }
         });
+        saveAccounts(acc);
+        renderRating();
+        renderAdmin();
+      }, () => {});
+    } catch (_) {}
+  }
 
-        byId('adminAuthForm')?.addEventListener('submit', e => {
-            e.preventDefault();
-            currentUser = {
-                name: 'Адмін',
-                username: byId('adminLoginInput')?.value.trim() || 'admin',
-                phone: '',
-                email: 'admin@nexus.local',
-                coins: 9999,
-                cash: 9999,
-                avatar: '👑',
-                isAdmin: true,
-                settings: { lang: 'uk', aiName: 'Nexus AI', autoLogin: true }
-            };
-            persistAccount(currentUser);
-            openApp();
-            switchTab('admin');
-        });
+  // --- Decorative background canvas on auth ---
+  function initAuthBg() {
+    const cv = byId('authcv');
+    const ctx = cv.getContext('2d');
+    let w = 0, h = 0;
+    const stars = Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, s: 0.0001 + Math.random() * 0.0003 }));
+    const resize = () => { w = cv.width = window.innerWidth; h = cv.height = window.innerHeight; };
+    resize();
+    window.addEventListener('resize', resize);
+    const tick = () => {
+      if (byId('auth').hidden) return;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#9391ff';
+      for (const st of stars) {
+        st.y -= st.s;
+        if (st.y < 0) st.y = 1;
+        ctx.globalAlpha = 0.25 + (st.r / 4);
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
 
-        const NEXUS_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyDpoHTBCwhdTUBREVSbBZN3wOLCRK9b4Gk",
-            authDomain: "nexus-dd02d.firebaseapp.com",
-            databaseURL: "https://nexus-dd02d-default-rtdb.firebaseio.com",
-            projectId: "nexus-dd02d",
-            storageBucket: "nexus-dd02d.firebasestorage.app",
-            messagingSenderId: "863434831927",
-            appId: "1:863434831927:web:ed8d99d3a9d366b97067b2",
-            measurementId: "G-K41ZQZPYV9"
-        };
+  // --- Avatar Picker ---
+  function renderAvatarPicker() {
+    const box = byId('avPicker');
+    box.innerHTML = AVATARS.map(av => `<button type="button" aria-pressed="${av === selectedAvatar}" data-av="${av}">${av}</button>`).join('');
+    box.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedAvatar = btn.dataset.av;
+        renderAvatarPicker();
+      });
+    });
+  }
 
-        function hasRealFirebaseKeys(cfg) {
-            return Boolean(
-                cfg &&
-                cfg.projectId &&
-                cfg.apiKey &&
-                cfg.appId &&
-                !String(cfg.apiKey).includes('ТВІЙ_') &&
-                !String(cfg.appId).includes('ТВІЙ_')
-            );
-        }
+  function setAuthMode(mode) {
+    authMode = mode;
+    byId('mReg').setAttribute('aria-pressed', String(mode === 'reg'));
+    byId('mLog').setAttribute('aria-pressed', String(mode === 'log'));
+    byId('mAdm').setAttribute('aria-pressed', String(mode === 'adm'));
+    byId('authForm').hidden = mode === 'adm';
+    byId('adminForm').hidden = mode !== 'adm';
+    byId('regNameWrap').hidden = mode !== 'reg';
+    byId('avPickWrap').hidden = mode !== 'reg';
+    byId('authSubmitBtn').textContent = mode === 'reg' ? 'Створити акаунт' : 'Увійти';
+    byId('authErr').textContent = '';
+    byId('admErr').textContent = '';
+  }
 
-        function initNexusFirebase() {
-            try {
-                if (!window.firebase || !hasRealFirebaseKeys(NEXUS_FIREBASE_CONFIG)) {
-                    fbReady = false;
-                    return;
-                }
-                if (!firebase.apps.length) firebase.initializeApp(NEXUS_FIREBASE_CONFIG);
-                if (NEXUS_FIREBASE_CONFIG.databaseURL && typeof firebase.database === 'function') {
-                    fbRtdb = firebase.database();
-                }
-                if (typeof firebase.firestore === 'function') {
-                    fbDb = firebase.firestore();
-                }
-                fbReady = Boolean(fbRtdb || fbDb);
-                if (fbReady) listenNexusCloud();
-            } catch (_) {
-                fbReady = false;
+  byId('mReg').addEventListener('click', () => setAuthMode('reg'));
+  byId('mLog').addEventListener('click', () => setAuthMode('log'));
+  byId('mAdm').addEventListener('click', () => setAuthMode('adm'));
+
+  byId('authForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const nick = byId('authNick').value.trim().replace(/^@/, '').toLowerCase();
+    const pass = byId('authPass').value;
+    const err = byId('authErr');
+    if (nick.length < 3) { err.textContent = 'Нікнейм має містити щонайменше 3 символи.'; return; }
+    if (pass.length < 4) { err.textContent = 'Пароль має містити щонайменше 4 символи.'; return; }
+
+    const accounts = loadAccounts();
+    const pHash = hashPass(pass);
+
+    if (authMode === 'reg') {
+      if (accounts[nick] && accounts[nick].passHash) {
+        err.textContent = 'Такий нікнейм уже зайнятий. Обери інший або увійди.';
+        return;
+      }
+      const name = byId('regName').value.trim() || nick;
+      currentUser = {
+        name,
+        username: nick,
+        passHash: pHash,
+        avatar: selectedAvatar,
+        coins: 150,
+        cash: 0,
+        isAdmin: false,
+        inventory: [selectedAvatar],
+        settings: { lang: 'uk', aiName: 'Nexus AI', autoLogin: true }
+      };
+      accounts[nick] = currentUser;
+      saveAccounts(accounts);
+      localStorage.setItem(STORAGE_ACTIVE, nick);
+      openApp();
+      toast('🎉 Акаунт створено!');
+    } else {
+      const existing = accounts[nick];
+      if (!existing) { err.textContent = 'Акаунт із таким нікнеймом не знайдено.'; return; }
+      if (existing.passHash && existing.passHash !== pHash) { err.textContent = 'Невірний пароль.'; return; }
+      currentUser = existing;
+      localStorage.setItem(STORAGE_ACTIVE, nick);
+      openApp();
+      toast('👋 З поверненням!');
+    }
+  });
+
+  byId('adminForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const login = byId('admLogin').value.trim().toLowerCase() || 'admin';
+    const pass = byId('admPass').value;
+    const err = byId('admErr');
+    if (pass !== 'Nexus777') {
+      err.textContent = 'Невірний пароль адміністратора.';
+      return;
+    }
+    err.textContent = '';
+    const accounts = loadAccounts();
+    currentUser = {
+      name: 'Адміністратор',
+      username: login,
+      passHash: hashPass(pass),
+      avatar: '👑',
+      coins: Number.POSITIVE_INFINITY,
+      cash: Number.POSITIVE_INFINITY,
+      isAdmin: true,
+      hideFromLeaderboard: Boolean(accounts[login]?.hideFromLeaderboard),
+      inventory: accounts[login]?.inventory || ['👑'],
+      settings: accounts[login]?.settings || { lang: 'uk', aiName: 'Nexus AI', autoLogin: true }
+    };
+    accounts[login] = currentUser;
+    saveAccounts(accounts);
+    localStorage.setItem(STORAGE_ACTIVE, login);
+    openApp();
+    switchTab('admin');
+    toast('👑 Вхід у панель адміністратора (∞ баланс)');
+  });
+
+  // --- Navigation ---
+  function switchTab(tab) {
+    document.querySelectorAll('#tabs button').forEach(b => {
+      b.setAttribute('aria-current', String(b.dataset.tab === tab));
+    });
+    document.querySelectorAll('main > section').forEach(s => {
+      s.hidden = s.id !== 'v-' + tab;
+    });
+    if (tab === 'admin') renderAdmin();
+    if (tab === 'rating') renderRating();
+    if (tab === 'profile') renderProfile();
+    if (tab === 'games') updateLobbyUI();
+  }
+
+  document.querySelectorAll('#tabs button').forEach(b => {
+    b.addEventListener('click', () => switchTab(b.dataset.tab));
+  });
+
+  function saveCurrentUser() {
+    if (!currentUser) return;
+    if (currentUser.isAdmin) {
+      currentUser.coins = Number.POSITIVE_INFINITY;
+      currentUser.cash = Number.POSITIVE_INFINITY;
+    }
+    const acc = loadAccounts();
+    acc[currentUser.username] = currentUser;
+    saveAccounts(acc);
+    syncUserToCloud();
+  }
+
+  function refreshUI() {
+    if (!currentUser) return;
+    byId('coinsPill').textContent = `${formatCoins(currentUser)} 🪙`;
+    byId('cashPill').textContent = `${formatCash(currentUser)} 💵`;
+    byId('aiGameBal').textContent = `Баланс: ${formatCoins(currentUser)} 🪙`;
+    byId('adminTabBtn').hidden = !currentUser.isAdmin;
+    renderBanner();
+    renderRating();
+    renderProfile();
+    renderShop();
+    renderAdmin();
+  }
+
+  function renderBanner() {
+    const b = byId('globalBanner');
+    if (state.banner && state.banner.active && state.banner.text) {
+      b.textContent = state.banner.text;
+      b.hidden = false;
+    } else {
+      b.hidden = true;
+    }
+  }
+
+  // --- Open App ---
+  function openApp() {
+    byId('auth').hidden = true;
+    byId('app').hidden = false;
+    loadSettingsToUI();
+    renderChat();
+    renderFriends();
+    renderShorts();
+    renderAiGames();
+    renderAiChat();
+    renderRating();
+    updateLobbyUI();
+    refreshUI();
+    initFirebase();
+  }
+
+  byId('logoutBtn').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_ACTIVE);
+    currentUser = null;
+    exitPrison3D();
+    byId('app').hidden = true;
+    byId('auth').hidden = false;
+    setAuthMode('log');
+    byId('authPass').value = '';
+    toast('Ви вийшли з акаунта');
+  });
+
+  // --- Chat ---
+  function renderChat() {
+    const chans = byId('chans');
+    chans.innerHTML = state.chats.map(c =>
+      `<button type="button" aria-pressed="${c.id === activeChatId}" data-cid="${esc(c.id)}">💬 ${esc(c.name)}</button>`
+    ).join('');
+    chans.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => { activeChatId = btn.dataset.cid; renderChat(); });
+    });
+
+    const chat = state.chats.find(c => c.id === activeChatId) || state.chats[0];
+    const box = byId('chatMessages');
+    box.innerHTML = chat.messages.map(m => {
+      const isMe = currentUser && m.username === currentUser.username;
+      const t = new Date(m.ts || Date.now()).toLocaleTimeString('uk-UA', { hour:'2-digit', minute:'2-digit' });
+      return `<div class="msg ${isMe ? 'me' : ''}">
+        <div class="bub">
+          <div class="row sm" style="gap:6px;margin-bottom:2px"><strong>${esc(m.sender)}</strong><time>${t}</time></div>
+          <div>${esc(m.text)}</div>
+        </div>
+      </div>`;
+    }).join('');
+    const log = byId('chatLog');
+    log.scrollTop = log.scrollHeight;
+  }
+
+  byId('chatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = byId('chatInput');
+    const text = inp.value.trim();
+    if (!text || !currentUser) return;
+    const chat = state.chats.find(c => c.id === activeChatId) || state.chats[0];
+    const msg = { sender: currentUser.name, username: currentUser.username, text, ts: Date.now() };
+    chat.messages.push(msg);
+    saveLocalData();
+    if (fbReady && fbRtdb) fbRtdb.ref('messages/' + chat.id).push(msg).catch(() => {});
+    inp.value = '';
+    renderChat();
+  });
+
+  // --- Calls (UI modal) ---
+  byId('callBtn').addEventListener('click', () => {
+    const chat = state.chats.find(c => c.id === activeChatId) || state.chats[0];
+    byId('callName').textContent = chat.name;
+    callSec = 0;
+    byId('callStatus').textContent = '00:00 • Активний';
+    byId('callDlg').showModal();
+    clearInterval(callTimer);
+    callTimer = setInterval(() => {
+      callSec++;
+      const mm = String(Math.floor(callSec / 60)).padStart(2, '0');
+      const ss = String(callSec % 60).padStart(2, '0');
+      byId('callStatus').textContent = `${mm}:${ss} • У розмові`;
+    }, 1000);
+  });
+  window.endCall = () => {
+    clearInterval(callTimer);
+    byId('callDlg').close();
+  };
+
+  // --- Friends ---
+  function renderFriends() {
+    const list = byId('friendsList');
+    if (!state.friends.length) {
+      list.innerHTML = `<div class="card dim sm" style="text-align:center">Список друзів порожній. Додай першого друга за нікнеймом!</div>`;
+    } else {
+      list.innerHTML = state.friends.map(f => `
+        <div class="pl">
+          <div class="av on">${esc(f.avatar || '😎')}</div>
+          <div class="who">
+            <div class="nk">${esc(f.name || f.handle)}</div>
+            <div class="xs dim">@${esc(f.handle)} • ${f.status === 'accepted' ? 'У друзях' : 'Запит надіслано'}</div>
+          </div>
+          <div class="row" style="gap:6px">
+            ${f.status === 'accepted'
+              ? `<button type="button" class="go" style="min-height:38px" onclick="openDm('${esc(f.handle)}')">💬 Чат</button>`
+              : `<button type="button" class="mint" style="min-height:38px" onclick="acceptFriend('${esc(f.handle)}')">✅ Прийняти</button>`
             }
-        }
+            <button type="button" class="no" style="min-height:38px" onclick="removeFriend('${esc(f.handle)}')">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    updateLobbyUI();
+    renderProfile();
+  }
 
-        async function saveUserToCloud() {
-            if (!fbReady || !currentUser) return;
-            const payload = {
-                name: currentUser.name,
-                username: currentUser.username,
-                coins: currentUser.coins ?? 0,
-                cash: currentUser.cash ?? 0,
-                avatar: currentUser.avatar || '😎',
-                isAdmin: Boolean(currentUser.isAdmin),
-                settings: currentUser.settings || { lang: 'uk', aiName: 'Nexus AI', autoLogin: true },
-                inventory: Array.isArray(currentUser.inventory) ? currentUser.inventory : [],
-                updatedAt: Date.now()
-            };
-            try {
-                if (fbRtdb) {
-                    await fbRtdb.ref('users/' + currentUser.username).update(payload);
-                }
-                if (fbDb) {
-                    await fbDb.collection('users').doc(currentUser.username).set(payload, { merge: true });
-                }
-            } catch (_) {}
-        }
+  window.removeFriend = h => {
+    state.friends = state.friends.filter(x => x.handle !== h);
+    saveLocalData();
+    renderFriends();
+    toast(`Видалено @${h}`);
+  };
 
-        function listenNexusCloud() {
-            if (!fbReady) return;
-            const applyBanner = data => {
-                const banner = byId('globalBanner');
-                if (!banner) return;
-                if (data && data.active && data.text) {
-                    banner.textContent = data.text;
-                    banner.classList.remove('hidden');
-                } else {
-                    banner.classList.add('hidden');
-                }
-            };
+  byId('friendForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = byId('friendInput');
+    const h = inp.value.trim().replace(/^@/, '').toLowerCase();
+    if (h.length < 3) return toast('Нікнейм занадто короткий');
+    if (!state.friends.some(f => f.handle === h)) {
+      state.friends.push({ handle: h, name: h, avatar: '👤', status: 'pending' });
+      saveLocalData();
+      renderFriends();
+      toast(`📨 Запит у друзі надіслано @${h}`);
+    }
+    inp.value = '';
+  });
 
-            if (fbRtdb) {
-                fbRtdb.ref('config/banner').on('value', snap => applyBanner(snap.val()), () => {});
-                fbRtdb.ref('users').on('value', snap => {
-                    const cloudUsers = snap.val();
-                    if (!cloudUsers || typeof cloudUsers !== 'object') return;
-                    const localAccounts = loadSavedAccounts();
-                    Object.entries(cloudUsers).forEach(([uname, u]) => {
-                        if (!u || typeof u !== 'object') return;
-                        localAccounts[uname] = {
-                            ...(localAccounts[uname] || {}),
-                            ...u,
-                            username: uname
-                        };
-                    });
-                    try { localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(localAccounts)); } catch (_) {}
-                    if (currentUser && localAccounts[currentUser.username]) {
-                        currentUser.coins = localAccounts[currentUser.username].coins ?? currentUser.coins;
-                        currentUser.cash = localAccounts[currentUser.username].cash ?? currentUser.cash;
-                        if (localAccounts[currentUser.username].settings) {
-                            currentUser.settings = localAccounts[currentUser.username].settings;
-                        }
-                        if (Array.isArray(localAccounts[currentUser.username].inventory)) {
-                            currentUser.inventory = localAccounts[currentUser.username].inventory;
-                        }
-                        document.querySelectorAll('.user-coins-val').forEach(el => { el.textContent = String(currentUser.coins ?? 0); });
-                        document.querySelectorAll('.user-cash-val').forEach(el => { el.textContent = String(currentUser.cash ?? 0); });
-                    }
-                    renderAdminAccountsList();
-                }, () => {});
-                fbRtdb.ref('messages/general').limitToLast(40).on('value', snap => {
-                    const raw = snap.val();
-                    if (!raw || typeof raw !== 'object') return;
-                    const msgs = Object.values(raw).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                    if (msgs.length) {
-                        chatsData[0].messages = msgs.map(m => ({
-                            sender: m.sender || 'Гравець',
-                            text: m.text || '',
-                            isMe: Boolean(currentUser && m.username === currentUser.username),
-                            createdAt: m.createdAt || Date.now()
-                        }));
-                        renderChats();
-                        renderMessages();
-                    }
-                }, () => {});
-                // Синхронізація друзів
-                fbRtdb.ref('friends').on('value', snap => {
-                    const raw = snap.val();
-                    if (!raw || typeof raw !== 'object') return;
-                    friendsList.length = 0;
-                    Object.entries(raw).forEach(([handle, f]) => {
-                        if (f && typeof f === 'object') {
-                            friendsList.push({
-                                name: f.name || handle,
-                                handle,
-                                online: f.online !== false,
-                                status: f.status || (f.accepted ? 'accepted' : 'pending')
-                            });
-                        }
-                    });
-                    renderFriends();
-                    setText('adminFriendsCount', String(friendsList.length));
-                }, () => {});
-                // Синхронізація шортсів
-                fbRtdb.ref('shorts').limitToLast(30).on('value', snap => {
-                    const raw = snap.val();
-                    if (!raw || typeof raw !== 'object') return;
-                    shortsData.length = 0;
-                    Object.entries(raw).forEach(([id, s]) => {
-                        if (s && typeof s === 'object') {
-                            shortsData.unshift({ id, title: s.title || '', likes: s.likes ?? 0 });
-                        }
-                    });
-                    renderShorts();
-                }, () => {});
-                // Синхронізація кастомних ігор з ІІ
-                fbRtdb.ref('ai_games').limitToLast(20).on('value', snap => {
-                    const raw = snap.val();
-                    const box = byId('aiCustomGamesList');
-                    if (!raw || typeof raw !== 'object' || !box) return;
-                    const list = Object.values(raw).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                    box.innerHTML = list.map(g => `<div class="p-3 rounded-2xl bg-nexus-800 border border-indigo-500/30 text-xs font-bold">🤖 ${g.title} <span class="text-slate-400">(${g.genre})</span></div>`).join('');
-                }, () => {});
-                // Синхронізація лобі 3D-Тюрми
-                fbRtdb.ref('rooms/prison_lobby').on('value', snap => {
-                    const lobby = snap.val();
-                    if (!lobby || typeof lobby !== 'object') return;
-                    const players = Object.values(lobby);
-                    const maxP = parseInt(byId('prisonPlayersSelect')?.value || '2', 10);
-                    setText('lobbyCircleBadge', `⭕ Зал (онлайн): ${players.length}/${maxP}`);
-                    if (players.length >= maxP) {
-                        setText('waitingRoomStatus', '✅ Усі готові в онлайні — телепорт доступний!');
-                    } else if (players.length > 0) {
-                        setText('waitingRoomStatus', `⏳ У залі: ${players.map(p => p.name || p.username).join(', ')}`);
-                    }
-                }, () => {});
-                // Синхронізація історії чату з ІІ
-                if (currentUser?.username) {
-                    fbRtdb.ref('ai_chats/' + currentUser.username).limitToLast(30).on('value', snap => {
-                        const raw = snap.val();
-                        const box = byId('aiChatMessages');
-                        if (!raw || typeof raw !== 'object' || !box) return;
-                        const items = Object.values(raw).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                        box.innerHTML = items.map(m => m.role === 'user'
-                            ? `<div class="p-3 rounded-2xl bg-indigo-600 text-white ml-auto max-w-md">${m.text}</div>`
-                            : `<div class="p-3 rounded-2xl bg-nexus-800 text-slate-100 max-w-md"><div class="text-[10px] text-cyan-300 font-bold mb-0.5">${m.sender || 'Nexus AI'}</div>${m.text}</div>`
-                        ).join('');
-                        box.scrollTop = box.scrollHeight;
-                    }, () => {});
-                }
-                // Синхронізація вхідних дзвінків
-                fbRtdb.ref('calls/global').on('value', snap => {
-                    const call = snap.val();
-                    if (!call || !currentUser) return;
-                    if (call.active && call.from !== currentUser.username) {
-                        showToast(`📞 Дзвонить @${call.from} (${call.name || 'Гравець'})`);
-                        if (call.offer && !isCallInitiator) {
-                            handleIncomingWebRTCOffer(call.offer, call.from, call.name);
-                        }
-                    } else if (!call.active && rtcPeer) {
-                        cleanupWebRTC();
-                    }
-                }, () => {});
-                fbRtdb.ref('calls/global/answer').on('value', snap => {
-                    const ans = snap.val();
-                    if (ans && rtcPeer && isCallInitiator && !rtcPeer.currentRemoteDescription) {
-                        rtcPeer.setRemoteDescription(new RTCSessionDescription(ans)).catch(() => {});
-                    }
-                }, () => {});
-                fbRtdb.ref('calls/global/candidates').on('child_added', snap => {
-                    const cand = snap.val();
-                    if (!cand || !rtcPeer || !currentUser || cand.from === currentUser.username) return;
-                    rtcPeer.addIceCandidate(new RTCIceCandidate(cand.candidate)).catch(() => {});
-                }, () => {});
-                // Синхронізація стану матчів 3D-Тюрми (позиції/ролі)
-                fbRtdb.ref('rooms/prison_state').on('value', snap => {
-                    const st = snap.val();
-                    const hud = byId('policeAlertsList');
-                    if (!st || typeof st !== 'object' || !hud) return;
-                    hud.innerHTML = Object.values(st).map(p =>
-                        `<div class="p-1.5 rounded-lg bg-slate-900 border border-cyan-500/20"><b>${p.name || p.username}</b> (${p.role}) • X:${p.x ?? 0} Z:${p.z ?? 0}</div>`
-                    ).join('');
-                }, () => {});
-            } else if (fbDb) {
-                fbDb.collection('config').doc('banner').onSnapshot(doc => applyBanner(doc.data()), () => {});
-            }
-        }
+  window.acceptFriend = h => {
+    const f = state.friends.find(x => x.handle === h);
+    if (!f) return;
+    f.status = 'accepted';
+    saveLocalData();
+    renderFriends();
+    toast(`✅ @${h} тепер у твоїх друзях!`);
+  };
 
-        function loadUserSettingsUI() {
-            const s = currentUser?.settings || { lang: 'uk', aiName: 'Nexus AI', autoLogin: true };
-            if (byId('settingsLangSelect')) byId('settingsLangSelect').value = s.lang || 'uk';
-            if (byId('settingsAiName')) byId('settingsAiName').value = s.aiName || 'Nexus AI';
-            if (byId('settingsAutoLogin')) byId('settingsAutoLogin').checked = s.autoLogin !== false;
-        }
+  window.openDm = h => {
+    const cid = 'dm_' + h;
+    if (!state.chats.some(c => c.id === cid)) {
+      state.chats.push({ id: cid, name: '@' + h, messages: [] });
+      saveLocalData();
+    }
+    activeChatId = cid;
+    renderChat();
+    switchTab('chat');
+  };
 
-        function saveUserSettings() {
-            if (!currentUser) return;
-            currentUser.settings = {
-                lang: byId('settingsLangSelect')?.value || 'uk',
-                aiName: byId('settingsAiName')?.value.trim() || 'Nexus AI',
-                autoLogin: byId('settingsAutoLogin')?.checked !== false
-            };
-            persistAccount(currentUser);
-            saveUserToCloud();
-            setText('settingsSavedHint', 'Збережено у Firebase');
-        }
+  // --- Games: 3D Prison Escape ---
+  let p3d = { anim: null, renderer: null, scene: null, camera: null, player: null, keys: {}, safes: 0, sewerOpen: false, floor: 1, running: false };
 
-        byId('aiChatForm')?.addEventListener('submit', e => {
-            e.preventDefault();
-            const inp = byId('aiChatInput');
-            const q = inp?.value.trim();
-            if (!q) return;
-            const box = byId('aiChatMessages');
-            const aiName = currentUser?.settings?.aiName || 'Nexus AI';
-            const reply = 'Для втечі зламай 3 сейфи та відкрий люк (E). Поліцейський може перевіряти 📹 CCTV та виходити на патруль.';
-            if (fbReady && fbRtdb && currentUser?.username) {
-                const now = Date.now();
-                fbRtdb.ref('ai_chats/' + currentUser.username).push({ role: 'user', text: q, createdAt: now }).catch(() => {});
-                fbRtdb.ref('ai_chats/' + currentUser.username).push({ role: 'ai', sender: aiName, text: reply, createdAt: now + 1 }).catch(() => {});
-            } else if (box) {
-                box.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl bg-indigo-600 text-white ml-auto max-w-md">${q}</div>`);
-                box.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl bg-nexus-800 text-slate-100 max-w-md"><div class="text-[10px] text-cyan-300 font-bold mb-0.5">${aiName}</div>${reply}</div>`);
-                box.scrollTop = box.scrollHeight;
-            }
-            inp.value = '';
-        });
+  function updateLobbyUI() {
+    const sel = byId('lobbyFriendSelect');
+    const count = Number(byId('prisonPlayersSelect').value || 2);
+    sel.innerHTML = state.friends.length
+      ? state.friends.map(f => `<option value="${esc(f.handle)}">@${esc(f.handle)}</option>`).join('')
+      : `<option value="">Без друга (соло)</option>`;
+    byId('lobbyCircleBadge').textContent = `⭕ Зал: 1/${count}`;
+    byId('waitingRoomStatus').textContent = count === 1 ? 'Соло-режим готовий до запуску!' : 'Можна запросити друга або стартувати зараз.';
+  }
+  byId('prisonPlayersSelect').addEventListener('change', updateLobbyUI);
 
-        function renderChats() {
-            const box = byId('chatListContainer');
-            if (!box) return;
-            box.innerHTML = chatsData.map(c => `
-                <button type="button" onclick="activeChatId='${c.id}'; renderChats(); renderMessages();" class="w-full p-3 rounded-2xl flex items-center gap-3 text-left ${c.id === activeChatId ? 'bg-indigo-600/20 border border-indigo-500/40' : 'hover:bg-nexus-800'}">
-                    <div class="w-10 h-10 rounded-xl bg-nexus-800 flex items-center justify-center text-xl">${c.avatar}</div>
-                    <div class="min-w-0 flex-1">
-                        <div class="font-bold text-white text-sm truncate">${c.name}</div>
-                        <div class="text-xs text-slate-400 truncate">${c.messages[c.messages.length - 1]?.text || c.status}</div>
-                    </div>
-                </button>
-            `).join('');
-        }
+  byId('invitePrisonBtn').addEventListener('click', () => {
+    const h = byId('lobbyFriendSelect').value;
+    if (!h) return toast('Спочатку додай друга у вкладці «Друзі».');
+    state.chats[0].messages.push({
+      sender: currentUser.name,
+      username: currentUser.username,
+      text: `🎮 Запрошую @${h} у 3D Побег из Тюрьмы!`,
+      ts: Date.now()
+    });
+    saveLocalData();
+    renderChat();
+    switchTab('chat');
+    toast(`📨 Запрошення надіслано @${h}`);
+  });
 
-        function renderMessages() {
-            const box = byId('messagesContainer');
-            const chat = chatsData.find(c => c.id === activeChatId) || chatsData[0];
-            if (!box || !chat) return;
-            setText('activeChatName', chat.name);
-            setText('activeChatStatus', chat.status || 'Онлайн');
-            box.innerHTML = chat.messages.map(m => `
-                <div class="msg-anim max-w-md ${m.isMe ? 'ml-auto bg-indigo-600 text-white' : 'bg-nexus-800 text-slate-100'} p-3 rounded-2xl text-sm">
-                    <div class="text-[10px] opacity-75 font-bold mb-0.5">${m.sender}</div>
-                    <div>${m.text}</div>
-                </div>
-            `).join('');
-            box.scrollTop = box.scrollHeight;
-        }
+  function startPrison3D() {
+    byId('prisonLobbyCard').hidden = true;
+    byId('extraGamesCatalog').hidden = true;
+    byId('miniGameCard').hidden = true;
+    byId('prison3DWrap').hidden = false;
 
-        function renderAdminAccountsList() {
-            const list = byId('adminAccountsList');
-            if (!list) return;
-            const accounts = Object.values(loadSavedAccounts());
-            setText('adminAccountsCount', String(accounts.length));
-            list.innerHTML = accounts.map(acc => `
-                <div class="p-3 rounded-2xl bg-nexus-800 border border-slate-700 flex items-center justify-between gap-2 text-xs">
-                    <div>
-                        <div class="font-bold text-white">${acc.avatar || '😎'} ${acc.name} <span class="text-indigo-400">@${acc.username}</span></div>
-                        <div class="text-slate-400">${acc.coins ?? 0} 🪙 • ${acc.cash ?? 0} 💵</div>
-                    </div>
-                    <button type="button" onclick="adminGiveAccountCoins('${acc.username}', 100)" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 font-bold">+100 🪙</button>
-                </div>
-            `).join('') || '<div class="text-xs text-slate-400">Акаунтів поки немає.</div>';
-        }
+    const isPolice = byId('prisonRoleSelect').value === 'police';
+    byId('p3dRoleBadge').textContent = isPolice ? '👮 Поліцейський' : '🦹 Бандит';
+    byId('policeHudBox').hidden = !isPolice;
+    byId('patrolBtn').hidden = !isPolice;
 
-        function adminGiveAccountCoins(username, amount) {
-            const accounts = loadSavedAccounts();
-            if (!accounts[username]) return;
-            accounts[username].coins = (accounts[username].coins || 0) + amount;
-            localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('users/' + username + '/coins').set(accounts[username].coins).catch(() => {});
-            }
-            if (currentUser && currentUser.username === username) {
-                currentUser.coins = accounts[username].coins;
-                refreshBalancesUI();
-            }
-            renderAdminAccountsList();
-            showToast(`✅ Нараховано +${amount} 🪙 для @${username}`);
-        }
+    p3d.safes = 0;
+    p3d.sewerOpen = false;
+    p3d.floor = 1;
+    p3d.running = true;
+    updatePrisonHUD();
+    initThreePrison();
+    toast('🚀 3D Побег из Тюрьмы запущено!');
+  }
 
-        function adminSetBanner() {
-            const txt = byId('adminBannerInput')?.value.trim();
-            if (!txt) return;
-            const banner = byId('globalBanner');
-            if (banner) { banner.textContent = txt; banner.classList.remove('hidden'); }
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('config/banner').set({ active: true, text: txt, updatedAt: Date.now() }).catch(() => {});
-            }
-            showToast('📢 Банер оновлено');
-        }
+  function updatePrisonHUD() {
+    byId('p3dSafes').textContent = `${p3d.safes}/3`;
+    byId('p3dSewer').textContent = p3d.sewerOpen ? 'Відкрито!' : 'Закрито (E)';
+    byId('p3dFloor').textContent = `${p3d.floor}/5`;
+  }
 
-        function adminClearBanner() {
-            byId('globalBanner')?.classList.add('hidden');
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('config/banner').set({ active: false, text: '', updatedAt: Date.now() }).catch(() => {});
-            }
-            showToast('✕ Банер приховано');
-        }
+  function initThreePrison() {
+    const host = byId('prisonCanvasHost');
+    host.innerHTML = '';
+    if (!window.THREE) {
+      host.innerHTML = `<div style="display:grid;place-items:center;height:100%;padding:20px;text-align:center" class="dim">3D-рушій завантажується… Ти можеш використовувати клавіші E (сейф/люк) та Q/Z (поверхи).</div>`;
+      return;
+    }
+    const w = host.clientWidth || 640;
+    const h = host.clientHeight || 360;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0d1b);
+    scene.fog = new THREE.Fog(0x0b0d1b, 12, 42);
 
-        function adminGiveCurrency(type, amount) {
-            if (!currentUser) return;
-            currentUser[type] = (currentUser[type] || 0) + amount;
-            refreshBalancesUI();
-            renderAdminAccountsList();
-            showToast(`✅ +${amount} ${type === 'coins' ? '🪙' : '💵'}`);
-        }
+    const camera = new THREE.PerspectiveCamera(65, w / h, 0.1, 100);
+    camera.position.set(0, 6, 11);
+    camera.lookAt(0, 1, 0);
 
-        byId('messageForm')?.addEventListener('submit', e => {
-            e.preventDefault();
-            const inp = byId('messageInput'), t = inp?.value.trim(); if (!t) return;
-            const chat = chatsData.find(c => c.id === activeChatId) || chatsData[0];
-            const msg = {
-                sender: currentUser.name,
-                username: currentUser.username,
-                text: t,
-                isMe: true,
-                createdAt: Date.now()
-            };
-            chat.messages.push(msg);
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('messages/' + chat.id).push(msg).catch(() => {});
-            }
-            inp.value = ''; renderChats(); renderMessages();
-        });
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(w, h);
+    host.appendChild(renderer.domElement);
 
-        byId('addFriendForm')?.addEventListener('submit', e => {
-            e.preventDefault();
-            const inp = byId('friendHandleInput');
-            const h = inp?.value.trim().replace(/^@/, ''); if (!h) return;
-            if (!friendsList.some(f => f.handle === h)) {
-                const newF = { name: h, handle: h, online: true, status: 'pending' };
-                friendsList.push(newF);
-                if (fbReady && fbRtdb) {
-                    fbRtdb.ref('friends/' + h).set(newF).catch(() => {});
-                }
-            }
-            inp.value = ''; renderFriends(); showToast(`📨 Запит у друзі надіслано @${h}`);
-        });
+    const amb = new THREE.AmbientLight(0x888cff, 0.7);
+    scene.add(amb);
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir.position.set(6, 12, 8);
+    scene.add(dir);
 
-        function renderFriends() {
-            const box = byId('friendsListContainer'); if (!box) return;
-            box.innerHTML = friendsList.map(f => {
-                const isAccepted = f.status === 'accepted';
-                return `
-                <div class="bg-nexus-900 p-3.5 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <div class="font-bold text-white text-sm">${f.name}</div>
-                        <div class="text-xs text-slate-400">@${f.handle} • ${isAccepted ? '🟢 У друзях' : '⏳ Запит у друзі'}</div>
-                    </div>
-                    <div class="flex gap-2">
-                        ${isAccepted
-                            ? `<button type="button" onclick="openFriendChat('${f.handle}', '${f.name}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">💬 Написати</button>`
-                            : `<button type="button" onclick="acceptFriendRequest('${f.handle}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">✅ Прийняти в друзі</button>`
-                        }
-                    </div>
-                </div>`;
-            }).join('');
-        }
+    // Floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(26, 20),
+      new THREE.MeshStandardMaterial({ color: 0x1b1e34 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
 
-        function acceptFriendRequest(handle) {
-            const f = friendsList.find(x => x.handle === handle); if (!f) return;
-            f.status = 'accepted';
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('friends/' + handle + '/status').set('accepted').catch(() => {});
-            }
-            renderFriends();
-            showToast(`✅ @${handle} тепер у твоїх друзях!`);
-        }
+    // Prison walls / bars
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x2f3356 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(26, 5, 0.6), wallMat);
+    backWall.position.set(0, 2.5, -10);
+    scene.add(backWall);
 
-        function getDmChatId(handle) {
-            const me = currentUser?.username || 'me';
-            return 'dm_' + [me, handle].sort().join('_');
-        }
+    // 3 Safes
+    const safeMat = new THREE.MeshStandardMaterial({ color: 0xffd45e });
+    for (let i = -1; i <= 1; i++) {
+      const safe = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), safeMat);
+      safe.position.set(i * 6, 0.7, -7.5);
+      scene.add(safe);
+    }
 
-        function openFriendChat(handle, name) {
-            const chatId = getDmChatId(handle);
-            let chat = chatsData.find(c => c.id === chatId);
-            if (!chat) {
-                chat = {
-                    id: chatId,
-                    name: `${name || handle} (@${handle})`,
-                    avatar: '👤',
-                    status: 'Особистий чат',
-                    messages: []
-                };
-                chatsData.push(chat);
-                if (fbReady && fbRtdb) {
-                    fbRtdb.ref('messages/' + chatId).limitToLast(40).on('value', snap => {
-                        const raw = snap.val();
-                        if (!raw || typeof raw !== 'object') return;
-                        chat.messages = Object.values(raw)
-                            .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
-                            .map(m => ({
-                                sender: m.sender || 'Гравець',
-                                text: m.text || '',
-                                isMe: Boolean(currentUser && m.username === currentUser.username),
-                                createdAt: m.createdAt || Date.now()
-                            }));
-                        renderChats();
-                        if (activeChatId === chatId) renderMessages();
-                    }, () => {});
-                }
-            }
-            activeChatId = chatId;
-            renderChats();
-            renderMessages();
-            switchTab('chats');
-        }
+    // Sewer hatch
+    const hatch = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.2, 1.2, 0.25, 16),
+      new THREE.MeshStandardMaterial({ color: 0x5fe0b0 })
+    );
+    hatch.position.set(0, 0.13, 6.5);
+    scene.add(hatch);
 
-        function simulateFriendReady(handle) {
-            const f = friendsList.find(x => x.handle === handle); if (!f) return;
-            f.friendReady = true;
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('friends/' + handle + '/friendReady').set(true).catch(() => {});
-            }
-            renderFriends(); updateLobbyCircle();
-        }
-        function inviteFriendToPrison(handle) {
-            const msg = { sender: 'Система', username: 'system', text: `Хочете грати з @${handle}? Він уже вас очікує у залі 3D-Тюрми.`, isMe: false, createdAt: Date.now() };
-            chatsData[0].messages.push(msg);
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('messages/general').push(msg).catch(() => {});
-            }
-            renderChats(); renderMessages(); switchTab('chats');
-        }
-        function inviteSelectedFriendToPrison() { const h = byId('lobbyFriendSelect')?.value; if (h) inviteFriendToPrison(h); }
-        function updateLobbyCircle() {
-            const sel = byId('lobbyFriendSelect'); if (!sel) return;
-            const prev = sel.value;
-            sel.innerHTML = friendsList.map(f => `<option value="${f.handle}">@${f.handle} ${f.friendReady ? '(в залі)' : '(чекає)'}</option>`).join('');
-            if (prev) sel.value = prev;
-            const count = parseInt(byId('prisonPlayersSelect').value, 10);
-            const f = friendsList.find(x => x.handle === sel.value);
-            const ready = count === 1 || (f && f.friendReady);
-            setText('lobbyCircleBadge', `⭕ Зал: ${ready ? count : 1}/${count}`);
-            setText('waitingRoomStatus', ready ? '✅ Усі готові — телепорт доступний!' : '⏳ Зал очікування: друг ще не натиснув «Готовий».');
-        }
+    // Player capsule substitute
+    const player = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 2, 1),
+      new THREE.MeshStandardMaterial({ color: 0x9391ff })
+    );
+    player.position.set(0, 1, 1);
+    scene.add(player);
 
-        byId('createShortForm')?.addEventListener('submit', e => {
-            e.preventDefault();
-            const inp = byId('newShortTitle'), t = inp?.value.trim(); if (!t) return;
-            const s = { title: t, likes: 1, author: currentUser?.username || 'player', createdAt: Date.now() };
-            shortsData.unshift(s);
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('shorts').push(s).catch(() => {});
-            }
-            inp.value = ''; renderShorts();
-        });
-        function renderShorts() {
-            byId('shortsListContainer').innerHTML = shortsData.map((s, idx) => `<div class="bg-nexus-900 p-4 rounded-2xl border border-slate-800 flex items-center justify-between gap-2"><span>🎬 ${s.title}</span><button type="button" onclick="likeShort('${s.id || ''}', ${idx})" class="px-3 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-400 font-bold text-xs">❤️ ${s.likes ?? 0}</button></div>`).join('');
-        }
-        function likeShort(id, idx) {
-            const s = shortsData[idx];
-            if (!s) return;
-            s.likes = (s.likes || 0) + 1;
-            if (fbReady && fbRtdb && id) {
-                fbRtdb.ref('shorts/' + id + '/likes').set(s.likes).catch(() => {});
-            }
-            renderShorts();
-        }
-        function buyShopItem(type, val, price) {
-            if (currentUser.coins < price) return showToast('❌ Недостатньо 🪙');
-            currentUser.coins -= price;
-            if (!Array.isArray(currentUser.inventory)) currentUser.inventory = [];
-            currentUser.inventory.push({ type, val, price, boughtAt: Date.now() });
-            if (type === 'avatar') currentUser.avatar = val;
-            if (type === 'cashPack') currentUser.cash += val;
-            refreshBalancesUI(); showToast('✅ Покупка успішна!');
-        }
+    p3d.scene = scene; p3d.camera = camera; p3d.renderer = renderer; p3d.player = player;
 
-        let callInterval = null, callSeconds = 0, screenStream = null;
-        let rtcPeer = null, localAudioStream = null, isCallInitiator = false;
-        const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    const mm = byId('prisonMinimap').getContext('2d');
+    const loop = () => {
+      if (!p3d.running) return;
+      const spd = 0.16;
+      if (p3d.keys['w'] || p3d.keys['arrowup']) player.position.z = Math.max(-8.5, player.position.z - spd);
+      if (p3d.keys['s'] || p3d.keys['arrowdown']) player.position.z = Math.min(8.5, player.position.z + spd);
+      if (p3d.keys['a'] || p3d.keys['arrowleft']) player.position.x = Math.max(-11.5, player.position.x - spd);
+      if (p3d.keys['d'] || p3d.keys['arrowright']) player.position.x = Math.min(11.5, player.position.x + spd);
 
-        function createPeerConnection() {
-            const pc = new RTCPeerConnection(RTC_CONFIG);
-            pc.onicecandidate = e => {
-                if (e.candidate && fbReady && fbRtdb && currentUser) {
-                    fbRtdb.ref('calls/global/candidates').push({
-                        from: currentUser.username,
-                        candidate: e.candidate.toJSON()
-                    }).catch(() => {});
-                }
-            };
-            pc.ontrack = e => {
-                const remoteVideo = byId('remoteCallVideo');
-                const remoteWrap = byId('remoteVideoWrap');
-                if (remoteVideo && e.streams[0]) {
-                    remoteVideo.srcObject = e.streams[0];
-                    remoteWrap?.classList.remove('hidden');
-                }
-            };
-            return pc;
-        }
+      camera.position.x = player.position.x * 0.55;
+      camera.lookAt(player.position.x, 1, player.position.z);
+      renderer.render(scene, camera);
 
-        async function handleIncomingWebRTCOffer(offer, fromUser, fromName) {
-            try {
-                if (rtcPeer) return;
-                isCallInitiator = false;
-                setText('callModalName', fromName || ('@' + fromUser));
-                byId('callModal').classList.remove('hidden');
-                rtcPeer = createPeerConnection();
-                try {
-                    localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                    localAudioStream.getTracks().forEach(t => rtcPeer.addTrack(t, localAudioStream));
-                } catch (_) {}
-                await rtcPeer.setRemoteDescription(new RTCSessionDescription(offer));
-                const answer = await rtcPeer.createAnswer();
-                await rtcPeer.setLocalDescription(answer);
-                if (fbReady && fbRtdb) {
-                    fbRtdb.ref('calls/global/answer').set({ type: answer.type, sdp: answer.sdp }).catch(() => {});
-                }
-                startCallTimer();
-            } catch (_) {}
-        }
+      // Minimap
+      mm.fillStyle = '#07070e';
+      mm.fillRect(0, 0, 120, 80);
+      mm.fillStyle = '#ffd45e';
+      [-6, 0, 6].forEach(x => mm.fillRect(58 + x * 4, 12, 5, 5));
+      mm.fillStyle = '#5fe0b0';
+      mm.fillRect(57, 64, 6, 6);
+      mm.fillStyle = '#9391ff';
+      mm.fillRect(57 + player.position.x * 4, 37 + player.position.z * 3.2, 6, 6);
 
-        function startCallTimer() {
-            callSeconds = 0;
-            clearInterval(callInterval);
-            callInterval = setInterval(() => {
-                callSeconds++;
-                setText('callModalStatus', `У розмові • ${String(Math.floor(callSeconds / 60)).padStart(2, '0')}:${String(callSeconds % 60).padStart(2, '0')}`);
-            }, 1000);
-        }
+      p3d.anim = requestAnimationFrame(loop);
+    };
+    p3d.anim = requestAnimationFrame(loop);
+  }
 
-        async function startChatCall() {
-            isCallInitiator = true;
-            setText('callModalName', byId('activeChatName')?.textContent || 'Друг');
-            setText('callModalStatus', "З'єднання...");
-            byId('callModal').classList.remove('hidden');
-            startCallTimer();
+  function exitPrison3D() {
+    p3d.running = false;
+    cancelAnimationFrame(p3d.anim);
+    byId('prison3DWrap').hidden = true;
+    byId('prisonLobbyCard').hidden = false;
+    byId('extraGamesCatalog').hidden = false;
+  }
 
-            if (fbReady && fbRtdb && currentUser) {
-                try {
-                    rtcPeer = createPeerConnection();
-                    try {
-                        localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                        localAudioStream.getTracks().forEach(t => rtcPeer.addTrack(t, localAudioStream));
-                    } catch (_) {}
-                    const offer = await rtcPeer.createOffer();
-                    await rtcPeer.setLocalDescription(offer);
-                    await fbRtdb.ref('calls/global').set({
-                        active: true,
-                        from: currentUser.username,
-                        name: currentUser.name,
-                        offer: { type: offer.type, sdp: offer.sdp },
-                        updatedAt: Date.now()
-                    });
-                } catch (_) {
-                    fbRtdb.ref('calls/global').set({
-                        active: true,
-                        from: currentUser.username,
-                        name: currentUser.name,
-                        updatedAt: Date.now()
-                    }).catch(() => {});
-                }
-            }
-        }
-        async function toggleScreenShare() {
-            const wrap = byId('screenSharePreviewWrap'), video = byId('screenShareVideo'), btn = byId('screenShareBtn');
-            if (screenStream) {
-                screenStream.getTracks().forEach(t => t.stop()); screenStream = null;
-                if (video) video.srcObject = null; wrap?.classList.add('hidden');
-                if (btn) btn.textContent = '🖥️ Екран'; return;
-            }
-            try {
-                screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-                if (video) video.srcObject = screenStream; wrap?.classList.remove('hidden');
-                if (btn) btn.textContent = '⏹️ Стоп';
-                if (rtcPeer) {
-                    const track = screenStream.getVideoTracks()[0];
-                    const sender = rtcPeer.getSenders().find(s => s.track && s.track.kind === 'video');
-                    if (sender) sender.replaceTrack(track);
-                    else rtcPeer.addTrack(track, screenStream);
-                }
-            } catch (_) { showToast('⚠️ Показ екрана скасовано'); }
-        }
-        function cleanupWebRTC() {
-            clearInterval(callInterval);
-            if (rtcPeer) { rtcPeer.close(); rtcPeer = null; }
-            if (localAudioStream) { localAudioStream.getTracks().forEach(t => t.stop()); localAudioStream = null; }
-            if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
-            const rv = byId('remoteCallVideo'); if (rv) rv.srcObject = null;
-            byId('remoteVideoWrap')?.classList.add('hidden');
-            byId('screenSharePreviewWrap')?.classList.add('hidden');
-            byId('callModal').classList.add('hidden');
-            isCallInitiator = false;
-        }
-        function endChatCall() {
-            if (fbReady && fbRtdb && currentUser) {
-                fbRtdb.ref('calls/global').set({ active: false, from: currentUser.username, updatedAt: Date.now() }).catch(() => {});
-            }
-            cleanupWebRTC();
-        }
+  byId('startPrisonBtn').addEventListener('click', startPrison3D);
+  byId('exitPrisonBtn').addEventListener('click', exitPrison3D);
+  byId('cctvBtn').addEventListener('click', () => byId('cctvDlg').showModal());
+  byId('patrolBtn').addEventListener('click', () => toast('🚔 Вихід на патрулювання!'));
 
-        function startPrison3DMatch() {
-            byId('prisonLobbyCard').classList.add('hidden');
-            byId('extraGamesCatalog').classList.add('hidden');
-            byId('prison3DContainer').classList.remove('hidden');
-            const isPolice = byId('prisonRoleSelect').value === 'police';
-            byId('policePhoneHud').classList.toggle('hidden', !isPolice);
-            byId('p3dPatrolBtn')?.classList.toggle('hidden', !isPolice);
-            setText('p3dRoleBadge', isPolice ? '👮 Поліцейський (Будинок камер)' : '🦹 Бандит');
-            if (fbReady && fbRtdb && currentUser) {
-                const role = isPolice ? 'police' : 'bandit';
-                fbRtdb.ref('rooms/prison_lobby/' + currentUser.username).set({
-                    username: currentUser.username,
-                    name: currentUser.name,
-                    role,
-                    updatedAt: Date.now()
-                }).catch(() => {});
-                fbRtdb.ref('rooms/prison_state/' + currentUser.username).set({
-                    username: currentUser.username,
-                    name: currentUser.name,
-                    role,
-                    x: 0,
-                    z: 0,
-                    updatedAt: Date.now()
-                }).catch(() => {});
-            }
-            showToast('🚀 3D-сесія запущена!');
-        }
-        function exitPrison3D() {
-            if (fbReady && fbRtdb && currentUser) {
-                fbRtdb.ref('rooms/prison_lobby/' + currentUser.username).remove().catch(() => {});
-                fbRtdb.ref('rooms/prison_state/' + currentUser.username).remove().catch(() => {});
-            }
-            byId('prison3DContainer').classList.add('hidden');
-            byId('prisonLobbyCard').classList.remove('hidden');
-            byId('extraGamesCatalog').classList.remove('hidden');
-        }
-        function teleportPoliceToPatrol() { showToast('🚔 Вихід на патруль!'); }
-        function toggleCctvModal() { byId('cctvModal').classList.toggle('hidden'); }
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    p3d.keys[k] = true;
+    if (!p3d.running) return;
+    if (k === 'e') {
+      if (p3d.safes < 3) {
+        p3d.safes++;
+        toast(`🔓 Сейф зламано (${p3d.safes}/3)! +25 🪙`);
+        currentUser.coins += 25;
+        saveCurrentUser();
+        refreshUI();
+      } else if (!p3d.sewerOpen) {
+        p3d.sewerOpen = true;
+        toast('🟢 Люк каналізації відкрито! Втеча вдалася! +60 🪙');
+        currentUser.coins += 60;
+        saveCurrentUser();
+        refreshUI();
+      }
+      updatePrisonHUD();
+    } else if (k === 'q' && p3d.floor < 5) {
+      p3d.floor++;
+      updatePrisonHUD();
+    } else if (k === 'z' && p3d.floor > 1) {
+      p3d.floor--;
+      updatePrisonHUD();
+    }
+  });
+  window.addEventListener('keyup', e => { p3d.keys[e.key.toLowerCase()] = false; });
 
-        function openMiniGame(type) {
-            byId('prisonLobbyCard').classList.add('hidden');
-            byId('extraGamesCatalog').classList.add('hidden');
-            byId('miniGameContainer').classList.remove('hidden');
-            setText('miniGameTitle', type === 'potato' ? '🥔 Чисти Картоплю!' : (type === 'forest' ? '🌲 99 Ночей у Лісі' : '👾 Рейд: Кібер-Бос'));
-            byId('miniGameBody').innerHTML = `<button onclick="currentUser.coins+=15; refreshBalancesUI(); showToast('+15 🪙');" class="px-5 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">⚡ Фармити +15 🪙</button>`;
-        }
-        function closeMiniGame() {
-            byId('miniGameContainer').classList.add('hidden');
-            byId('prisonLobbyCard').classList.remove('hidden');
-            byId('extraGamesCatalog').classList.remove('hidden');
-        }
+  // --- Mini-games ---
+  window.openMiniGame = type => {
+    byId('miniGameCard').hidden = false;
+    const titles = { forest:'🌲 99 Ночей у Лісі', potato:'🥔 Чисти Картоплю!', boss:'👾 Рейд: Кібер-Бос' };
+    byId('miniGameTitle').textContent = titles[type] || 'Міні-гра';
+    byId('miniGameBody').innerHTML = `
+      <p class="sm dim" style="flex:1 1 200px">Натисни кнопку раунду, щоб отримати нагороду в монетах.</p>
+      <button type="button" class="mint" onclick="claimMiniReward(15)">⚡ Зіграти раунд (+15 🪙)</button>
+    `;
+  };
+  window.closeMiniGame = () => { byId('miniGameCard').hidden = true; };
+  window.claimMiniReward = amt => {
+    if (!currentUser) return;
+    currentUser.coins += amt;
+    saveCurrentUser();
+    refreshUI();
+    toast(`+${amt} 🪙 нараховано!`);
+  };
 
-        byId('aiCreateGameForm')?.addEventListener('submit', e => {
-            e.preventDefault();
-            if (currentUser.coins < 50) return showToast('❌ Потрібно 50 🪙');
-            currentUser.coins -= 50; refreshBalancesUI();
-            const title = byId('aiGameTitle').value.trim(), genre = byId('aiGameGenre').value.trim();
-            if (fbReady && fbRtdb) {
-                fbRtdb.ref('ai_games').push({ title, genre, author: currentUser?.username || 'player', createdAt: Date.now() }).catch(() => {});
-            } else {
-                byId('aiCustomGamesList').insertAdjacentHTML('afterbegin', `<div class="p-3 rounded-2xl bg-nexus-800 border border-indigo-500/30 text-xs font-bold">🤖 ${title} <span class="text-slate-400">(${genre})</span></div>`);
-            }
-            byId('aiGameTitle').value = ''; byId('aiGameGenre').value = '';
-        });
+  // --- Nexus 2 Board & Arcade Games (TTT, Connect 4, RPS) ---
+  let boardGame = { type:null, cells:[], turn:'X', over:false, rpsChoice:null, rpsBot:null, rpsText:'' };
 
-        (() => {
-            const activeUsername = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
-            const accounts = loadSavedAccounts();
-            if (activeUsername && accounts[activeUsername] && accounts[activeUsername]?.settings?.autoLogin !== false) {
-                currentUser = accounts[activeUsername];
-                openApp();
-            }
-        })();
-    </script>
+  function renderOpenGames() {
+    const box = byId('openGamesList');
+    if (!box) return;
+    if (!state.openGames.length) {
+      box.innerHTML = `<div class="xs dim">Відкритих кімнат поки немає. Натисни «У лобі», щоб створити запрошення.</div>`;
+      return;
+    }
+    box.innerHTML = state.openGames.map(g => `
+      <div class="pl">
+        <div class="who">
+          <div class="nk">${esc(g.label)}</div>
+          <div class="xs dim">Створив @${esc(g.host || 'player')}</div>
+        </div>
+        <button type="button" class="go" style="min-height:36px" onclick="startBoardGame('${esc(g.type)}')">Приєднатися</button>
+      </div>
+    `).join('');
+  }
+
+  window.publishOpenGame = (type, label) => {
+    if (!currentUser) return;
+    const item = { type, label, host: currentUser.username, ts: Date.now() };
+    state.openGames.unshift(item);
+    saveLocalData();
+    if (fbReady && fbRtdb) fbRtdb.ref('open_games').push(item).catch(() => {});
+    renderOpenGames();
+    toast(`🎮 Кімната «${label}» додана у відкриті ігри`);
+  };
+
+  window.startBoardGame = type => {
+    boardGame.type = type;
+    byId('boardGameCard').hidden = false;
+    resetBoardGame();
+  };
+  window.closeBoardGame = () => {
+    boardGame.type = null;
+    byId('boardGameCard').hidden = true;
+  };
+
+  function checkWinner(cells, lines) {
+    for (const ln of lines) {
+      const first = cells[ln[0]];
+      if (first && ln.every(i => cells[i] === first)) return { winner: first, line: ln };
+    }
+    return null;
+  }
+
+  window.resetBoardGame = () => {
+    const t = boardGame.type;
+    boardGame.over = false;
+    boardGame.turn = 'X';
+    boardGame.rpsChoice = null;
+    boardGame.rpsBot = null;
+    boardGame.rpsText = 'Обери камінь, ножиці або папір';
+    if (t === 'ttt') {
+      boardGame.cells = Array(9).fill('');
+      byId('boardGameTitle').textContent = '❌⭕ Хрестики-нулики';
+    } else if (t === 'c4') {
+      boardGame.cells = Array(42).fill('');
+      byId('boardGameTitle').textContent = '🔴 4 в ряд';
+    } else {
+      boardGame.cells = [];
+      byId('boardGameTitle').textContent = '✌️ Камінь, ножиці, папір';
+    }
+    renderBoardGame();
+  };
+
+  function renderBoardGame() {
+    const body = byId('boardGameBody');
+    const t = boardGame.type;
+    if (t === 'ttt') {
+      const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const res = checkWinner(boardGame.cells, lines);
+      const full = boardGame.cells.every(Boolean);
+      const status = res ? `Переміг ${res.winner}! +20 🪙` : (full ? 'Нічия!' : `Хід: ${boardGame.turn}`);
+      body.innerHTML = `
+        <div class="badge">${esc(status)}</div>
+        <div class="brd ttt">${boardGame.cells.map((v, i) => {
+          const win = res && res.line.includes(i) ? 'win' : '';
+          return `<button type="button" class="${win}" onclick="tttMove(${i})">${esc(v)}</button>`;
+        }).join('')}</div>
+      `;
+    } else if (t === 'c4') {
+      const lines = [];
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) {
+        if (c + 3 < 7) lines.push([r*7+c, r*7+c+1, r*7+c+2, r*7+c+3]);
+        if (r + 3 < 6) lines.push([r*7+c, (r+1)*7+c, (r+2)*7+c, (r+3)*7+c]);
+        if (r + 3 < 6 && c + 3 < 7) lines.push([r*7+c, (r+1)*7+c+1, (r+2)*7+c+2, (r+3)*7+c+3]);
+        if (r - 3 >= 0 && c + 3 < 7) lines.push([r*7+c, (r-1)*7+c+1, (r-2)*7+c+2, (r-3)*7+c+3]);
+      }
+      const res = checkWinner(boardGame.cells, lines);
+      const status = res ? `Переміг ${res.winner === 'X' ? '🔴' : '🟢'}! +25 🪙` : `Хід: ${boardGame.turn === 'X' ? '🔴' : '🟢'}`;
+      body.innerHTML = `
+        <div class="badge">${esc(status)}</div>
+        <div class="brd c4">${boardGame.cells.map((v, i) => {
+          const col = i % 7;
+          const cls = v === 'X' ? 'p1' : (v === 'O' ? 'p2' : '');
+          const win = res && res.line.includes(i) ? 'win' : '';
+          return `<button type="button" class="${cls} ${win}" onclick="c4Drop(${col})"></button>`;
+        }).join('')}</div>
+      `;
+    } else {
+      const opts = [['rock','🪨'],['paper','📄'],['scissors','✂️']];
+      body.innerHTML = `
+        <div class="badge">${esc(boardGame.rpsText)}</div>
+        <div class="rps-row">${opts.map(([k, ic]) =>
+          `<button type="button" aria-pressed="${boardGame.rpsChoice === k}" onclick="playRps('${k}','${ic}')">${ic}</button>`
+        ).join('')}</div>
+      `;
+    }
+  }
+
+  window.tttMove = i => {
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    if (boardGame.cells[i] || checkWinner(boardGame.cells, lines)) return;
+    boardGame.cells[i] = boardGame.turn;
+    const res = checkWinner(boardGame.cells, lines);
+    if (res && currentUser) { currentUser.coins += 20; saveCurrentUser(); refreshUI(); }
+    boardGame.turn = boardGame.turn === 'X' ? 'O' : 'X';
+    renderBoardGame();
+  };
+
+  window.c4Drop = col => {
+    const lines = [];
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) {
+      if (c + 3 < 7) lines.push([r*7+c, r*7+c+1, r*7+c+2, r*7+c+3]);
+      if (r + 3 < 6) lines.push([r*7+c, (r+1)*7+c, (r+2)*7+c, (r+3)*7+c]);
+      if (r + 3 < 6 && c + 3 < 7) lines.push([r*7+c, (r+1)*7+c+1, (r+2)*7+c+2, (r+3)*7+c+3]);
+      if (r - 3 >= 0 && c + 3 < 7) lines.push([r*7+c, (r-1)*7+c+1, (r-2)*7+c+2, (r-3)*7+c+3]);
+    }
+    if (checkWinner(boardGame.cells, lines)) return;
+    for (let r = 5; r >= 0; r--) {
+      const idx = r * 7 + col;
+      if (!boardGame.cells[idx]) {
+        boardGame.cells[idx] = boardGame.turn;
+        if (checkWinner(boardGame.cells, lines) && currentUser) {
+          currentUser.coins += 25; saveCurrentUser(); refreshUI();
+        }
+        boardGame.turn = boardGame.turn === 'X' ? 'O' : 'X';
+        break;
+      }
+    }
+    renderBoardGame();
+  };
+
+  window.playRps = (choice, ic) => {
+    const pool = [['rock','🪨'],['paper','📄'],['scissors','✂️']];
+    const [bot, botIc] = pool[Math.floor(Math.random() * pool.length)];
+    boardGame.rpsChoice = choice;
+    if (choice === bot) {
+      boardGame.rpsText = `Нічия: ${ic} vs ${botIc}`;
+    } else if ((choice === 'rock' && bot === 'scissors') || (choice === 'paper' && bot === 'rock') || (choice === 'scissors' && bot === 'paper')) {
+      boardGame.rpsText = `Перемога! ${ic} vs ${botIc} (+15 🪙)`;
+      if (currentUser) { currentUser.coins += 15; saveCurrentUser(); refreshUI(); }
+    } else {
+      boardGame.rpsText = `Поразка: ${ic} vs ${botIc}`;
+    }
+    renderBoardGame();
+  };
+
+  // --- Sandbox World (Пісочниця з Nexus 2) ---
+  const BLOCKS = [
+    { id:'grass', ic:'🟩', col:'#3b9e63', top:'#5fe0b0' },
+    { id:'stone', ic:'⬜', col:'#6b7291', top:'#9aa2c4' },
+    { id:'wood', ic:'🟫', col:'#8c583a', top:'#b57652' },
+    { id:'gold', ic:'🟨', col:'#e0b438', top:'#ffd45e' },
+    { id:'lamp', ic:'🏮', col:'#ff8f97', top:'#ffd45e' },
+    { id:'erase', ic:'🧹', col:null, top:null }
+  ];
+  const NIGHT_STARS = Array.from({ length: 55 }, () => ({
+    x: Math.random(),
+    y: Math.random() * 0.65,
+    r: 0.8 + Math.random() * 1.8,
+    tw: Math.random() * Math.PI * 2
+  }));
+  let sb = { active:false, tool:'grass', px:0, py:0, joyX:0, joyY:0, bubble:'', blocks:new Map(), anim:null };
+
+  function renderHotbar() {
+    const hb = byId('sandboxHotbar');
+    hb.innerHTML = BLOCKS.map(b =>
+      `<button type="button" aria-pressed="${sb.tool === b.id}" data-tool="${b.id}" title="${b.id}">${b.ic}</button>`
+    ).join('');
+    hb.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => { sb.tool = btn.dataset.tool; renderHotbar(); });
+    });
+  }
+
+  function initSandboxJoy() {
+    const joy = byId('sandboxJoy');
+    const knob = joy.querySelector('i');
+    let activeId = null;
+    const maxR = 34;
+
+    const reset = () => {
+      activeId = null;
+      sb.joyX = 0;
+      sb.joyY = 0;
+      knob.style.transform = 'translate(0px,0px)';
+    };
+
+    joy.addEventListener('pointerdown', e => {
+      activeId = e.pointerId;
+      joy.setPointerCapture(activeId);
+    });
+    joy.addEventListener('pointermove', e => {
+      if (e.pointerId !== activeId) return;
+      const r = joy.getBoundingClientRect();
+      let dx = e.clientX - (r.left + r.width / 2);
+      let dy = e.clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
+      sb.joyX = dx / maxR;
+      sb.joyY = dy / maxR;
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+    });
+    joy.addEventListener('pointerup', reset);
+    joy.addEventListener('pointercancel', reset);
+  }
+  initSandboxJoy();
+
+  function seedSandboxWorld() {
+    if (sb.blocks.size) return;
+    for (let x = -8; x <= 8; x++) {
+      sb.blocks.set(`${x},2`, 'grass');
+      sb.blocks.set(`${x},3`, 'stone');
+    }
+    sb.blocks.set('-4,1', 'wood');
+    sb.blocks.set('-4,0', 'lamp');
+    sb.blocks.set('4,1', 'gold');
+  }
+
+  function openSandbox() {
+    sb.active = true;
+    seedSandboxWorld();
+    byId('sandboxOverlay').hidden = false;
+    renderHotbar();
+    const cv = byId('sandboxCanvas');
+    const ctx = cv.getContext('2d');
+    const size = () => { cv.width = cv.clientWidth || window.innerWidth; cv.height = cv.clientHeight || window.innerHeight; };
+    size();
+    window.addEventListener('resize', size);
+
+    const tile = 48;
+    cv.oncontextmenu = e => e.preventDefault();
+    const onPointer = e => {
+      const rect = cv.getBoundingClientRect();
+      const gx = Math.floor((e.clientX - rect.left + sb.px - rect.width / 2) / tile);
+      const gy = Math.floor((e.clientY - rect.top + sb.py - rect.height / 2) / tile);
+      const key = `${gx},${gy}`;
+      if (e.button === 2 || sb.tool === 'erase') sb.blocks.delete(key);
+      else sb.blocks.set(key, sb.tool);
+    };
+    cv.onpointerdown = onPointer;
+
+    const loop = now => {
+      if (!sb.active) return;
+      const moveX = (p3d.keys['d'] || p3d.keys['arrowright'] ? 1 : 0) - (p3d.keys['a'] || p3d.keys['arrowleft'] ? 1 : 0) + sb.joyX;
+      const moveY = (p3d.keys['s'] || p3d.keys['arrowdown'] ? 1 : 0) - (p3d.keys['w'] || p3d.keys['arrowup'] ? 1 : 0) + sb.joyY;
+      sb.px += moveX * 4.5;
+      sb.py += moveY * 4.5;
+
+      // Нічне небо Nexus 2
+      const sky = ctx.createLinearGradient(0, 0, 0, cv.height);
+      sky.addColorStop(0, '#090b1d');
+      sky.addColorStop(0.65, '#161b3d');
+      sky.addColorStop(1, '#1d2d44');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+
+      // Зірки
+      for (const st of NIGHT_STARS) {
+        const a = 0.35 + 0.55 * Math.sin(now * 0.002 + st.tw);
+        ctx.fillStyle = `rgba(236,234,253,${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(st.x * cv.width, st.y * cv.height, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Місяць
+      ctx.fillStyle = '#fff5cf';
+      ctx.beginPath();
+      ctx.arc(cv.width - 84, 72, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      const ox = cv.width / 2 - sb.px;
+      const oy = cv.height / 2 - sb.py;
+
+      ctx.strokeStyle = 'rgba(147,145,255,.12)';
+      for (let x = (ox % tile); x < cv.width; x += tile) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }
+      for (let y = (oy % tile); y < cv.height; y += tile) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+
+      for (const [key, id] of sb.blocks.entries()) {
+        const [gx, gy] = key.split(',').map(Number);
+        const b = BLOCKS.find(x => x.id === id);
+        if (!b || !b.col) continue;
+        const bx = ox + gx * tile;
+        const by = oy + gy * tile;
+        ctx.fillStyle = b.col;
+        ctx.fillRect(bx + 2, by + 2, tile - 4, tile - 4);
+        ctx.fillStyle = b.top;
+        ctx.fillRect(bx + 2, by + 2, tile - 4, 8);
+        if (id === 'lamp') {
+          const glow = ctx.createRadialGradient(bx + tile / 2, by + tile / 2, 4, bx + tile / 2, by + tile / 2, 74);
+          glow.addColorStop(0, 'rgba(255,212,94,.28)');
+          glow.addColorStop(1, 'rgba(255,212,94,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(bx + tile / 2, by + tile / 2, 74, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Гравець у стилі Nexus 2 (круглий аватар, капелюх для адміна, нік)
+      const cx = cv.width / 2, cy = cv.height / 2;
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 20, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#24263e';
+      ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#9391ff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.font = '22px Onest,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(currentUser?.avatar || '😎', cx, cy + 1);
+      if (currentUser?.isAdmin) {
+        ctx.font = '16px Onest,sans-serif';
+        ctx.fillText('👑', cx, cy - 24);
+      }
+      ctx.fillStyle = '#eceafd'; ctx.font = '700 12px Onest,sans-serif';
+      ctx.fillText(currentUser?.name || 'Гравець', cx, cy + 32);
+
+      if (sb.bubble) {
+        ctx.fillStyle = 'rgba(243,241,255,.95)';
+        ctx.beginPath();
+        ctx.roundRect(cx - 105, cy - 68, 210, 30, 12);
+        ctx.fill();
+        ctx.fillStyle = '#17172b'; ctx.font = '700 13px Onest,sans-serif';
+        ctx.fillText(sb.bubble.slice(0, 28), cx, cy - 53);
+      }
+      byId('sandboxPosBadge').textContent = `X: ${Math.round(sb.px / tile)} • Y: ${Math.round(sb.py / tile)}`;
+      sb.anim = requestAnimationFrame(loop);
+    };
+    sb.anim = requestAnimationFrame(loop);
+  }
+
+  function closeSandbox() {
+    sb.active = false;
+    cancelAnimationFrame(sb.anim);
+    byId('sandboxOverlay').hidden = true;
+  }
+
+  byId('openSandboxBtn').addEventListener('click', openSandbox);
+  byId('closeSandboxBtn').addEventListener('click', closeSandbox);
+  byId('sandboxSayForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = byId('sandboxSayInput');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    sb.bubble = txt;
+    inp.value = '';
+    setTimeout(() => { if (sb.bubble === txt) sb.bubble = ''; }, 4000);
+  });
+
+  // --- AI Game Builder ---
+  function renderAiGames() {
+    const box = byId('aiCustomGamesList');
+    if (!box) return;
+    if (!state.aiGames.length) {
+      box.innerHTML = `<div class="xs dim">Поки що немає створених ігор.</div>`;
+      return;
+    }
+    box.innerHTML = state.aiGames.map(g => `
+      <div class="card" style="padding:12px">
+        <div class="nk">🤖 ${esc(g.title)}</div>
+        <div class="xs dim">${esc(g.genre)}</div>
+      </div>
+    `).join('');
+  }
+
+  byId('aiCreateGameForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!currentUser) return;
+    if (!currentUser.isAdmin && currentUser.coins < 50) return toast('❌ Потрібно 50 🪙');
+    const title = byId('aiGameTitle').value.trim();
+    const genre = byId('aiGameGenre').value.trim();
+    if (!title || !genre) return;
+    if (!currentUser.isAdmin) currentUser.coins -= 50;
+    const game = { title, genre, author: currentUser.username, createdAt: Date.now() };
+    state.aiGames.unshift(game);
+    saveCurrentUser();
+    saveLocalData();
+    if (fbReady && fbRtdb) fbRtdb.ref('ai_games').push(game).catch(() => {});
+    byId('aiGameTitle').value = '';
+    byId('aiGameGenre').value = '';
+    renderAiGames();
+    refreshUI();
+    toast(`✨ Гру «${title}» створено!`);
+  });
+
+  // --- Shorts (Nexus 2 vertical animated feed) ---
+  const SHORT_BGS = [
+    'linear-gradient(135deg,#2a2166,#13142a)',
+    'linear-gradient(135deg,#174a44,#101a2a)',
+    'linear-gradient(135deg,#5a2242,#16132b)',
+    'linear-gradient(135deg,#4f3b16,#141328)'
+  ];
+
+  function renderShorts() {
+    const feed = byId('shortsFeed');
+    if (!feed) return;
+    if (!state.shorts.length) {
+      feed.innerHTML = `<div class="sh" style="background:${SHORT_BGS[0]}">
+        <u style="left:14%;top:18%;animation:f1 4s infinite ease-in-out">🎬</u>
+        <u style="right:16%;top:26%;animation:f2 3.2s infinite ease-in-out">✨</u>
+        <p>Поки що немає шортсів.\nНатисни «+ Шортс», щоб опублікувати перший!</p>
+      </div>`;
+    } else {
+      feed.innerHTML = state.shorts.map((s, idx) => {
+        const bg = SHORT_BGS[idx % SHORT_BGS.length];
+        const em = esc(s.emoji || '🔥');
+        const hasVideo = Boolean(s.videoUrl);
+        return `<article class="sh" style="background:${bg}">
+          ${hasVideo
+            ? `<video src="${esc(s.videoUrl)}" controls loop playsinline muted preload="metadata"></video>`
+            : `<u style="left:10%;top:14%;animation:f1 4.2s infinite ease-in-out">${em}</u>
+               <u style="right:12%;top:20%;animation:f2 3.4s infinite ease-in-out">${em}</u>
+               <u style="left:22%;bottom:18%;animation:f0 7s infinite linear">${em}</u>`
+          }
+          <p class="${hasVideo ? 'vcap' : ''}">${esc(s.title)}</p>
+          <div class="by">
+            <div class="av">${esc(s.avatar || '😎')}</div>
+            <div>
+              <div class="nk">@${esc(s.author || 'player')}</div>
+              <div class="xs dim">${hasVideo ? 'Відео-Шортс' : 'Nexus Shorts'}</div>
+            </div>
+          </div>
+          <div class="act">
+            <button type="button" onclick="likeShort(${idx})"><i>❤️</i><span>${s.likes || 0}</span></button>
+          </div>
+        </article>`;
+      }).join('');
+    }
+    renderProfile();
+  }
+
+  byId('newShortBtn').addEventListener('click', () => {
+    byId('shortDlg').showModal();
+  });
+
+  byId('shortForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = byId('shortTitle');
+    const urlInp = byId('shortVideoUrl');
+    const fileInp = byId('shortVideoFile');
+    const title = inp.value.trim();
+    const emoji = byId('shortEmoji').value || '🔥';
+    if (!title || !currentUser) return;
+
+    let videoUrl = urlInp.value.trim();
+    const file = fileInp.files && fileInp.files[0];
+    if (file) videoUrl = URL.createObjectURL(file);
+
+    const item = { title, videoUrl, emoji, author: currentUser.username, avatar: currentUser.avatar || '😎', likes: 0, ts: Date.now() };
+    state.shorts.unshift(item);
+    if (!file) {
+      saveLocalData();
+      if (fbReady && fbRtdb) fbRtdb.ref('shorts').push(item).catch(() => {});
+    }
+    inp.value = '';
+    urlInp.value = '';
+    fileInp.value = '';
+    byId('shortDlg').close();
+    renderShorts();
+    toast('🎬 Відео-шортс опубліковано!');
+  });
+
+  byId('shortForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = byId('shortTitle');
+    const title = inp.value.trim();
+    const emoji = byId('shortEmoji').value || '🔥';
+    if (!title || !currentUser) return;
+    const item = { title, emoji, author: currentUser.username, avatar: currentUser.avatar || '😎', likes: 0, ts: Date.now() };
+    state.shorts.unshift(item);
+    saveLocalData();
+    if (fbReady && fbRtdb) fbRtdb.ref('shorts').push(item).catch(() => {});
+    inp.value = '';
+    byId('shortDlg').close();
+    renderShorts();
+    toast('🎬 Шортс опубліковано!');
+  });
+
+  window.likeShort = idx => {
+    const s = state.shorts[idx];
+    if (!s) return;
+    s.likes = (s.likes || 0) + 1;
+    saveLocalData();
+    if (fbReady && fbRtdb && s.id) fbRtdb.ref('shorts/' + s.id + '/likes').set(s.likes).catch(() => {});
+    renderShorts();
+  };
+
+  // --- Shop ---
+  function renderShop() {
+    if (!currentUser) return;
+    const inv = currentUser.inventory || [];
+    byId('shopGrid').innerHTML = SHOP_ITEMS.map(it => {
+      const owned = it.type === 'avatar' && inv.includes(it.icon);
+      return `<div class="it ${owned ? 'has' : ''}">
+        <div class="pic">${it.icon}</div>
+        <strong>${esc(it.name)}</strong>
+        <span class="xs dim">${it.price} 🪙</span>
+        <button type="button" class="${owned ? '' : 'go'}" onclick="buyItem('${it.id}')">${owned ? 'Обрати' : 'Купити'}</button>
+      </div>`;
+    }).join('');
+  }
+  window.buyItem = id => {
+    const it = SHOP_ITEMS.find(x => x.id === id);
+    if (!it || !currentUser) return;
+    currentUser.inventory = currentUser.inventory || [];
+    if (it.type === 'avatar' && currentUser.inventory.includes(it.icon)) {
+      currentUser.avatar = it.icon;
+      saveCurrentUser();
+      refreshUI();
+      return toast(`Аватар змінено на ${it.icon}`);
+    }
+    if (!currentUser.isAdmin && currentUser.coins < it.price) return toast('❌ Недостатньо 🪙');
+    if (!currentUser.isAdmin) currentUser.coins -= it.price;
+    if (it.type === 'avatar') {
+      currentUser.inventory.push(it.icon);
+      currentUser.avatar = it.icon;
+    } else if (it.type === 'cash' && !currentUser.isAdmin) {
+      currentUser.cash += it.val;
+    }
+    saveCurrentUser();
+    refreshUI();
+    toast('✅ Покупка успішна!');
+  };
+
+  // --- Rating ---
+  function renderRating() {
+    const toggle = byId('hideRatingToggle');
+    const listEl = byId('ratingList');
+    if (!listEl) return;
+    if (toggle && currentUser) {
+      toggle.checked = Boolean(currentUser.hideFromLeaderboard);
+    }
+    const accounts = Object.values(loadAccounts())
+      .filter(u => u && u.username && !u.hideFromLeaderboard)
+      .sort((a, b) => {
+        const sa = getRatingScore(a);
+        const sb = getRatingScore(b);
+        if (sa === sb) return String(a.username).localeCompare(String(b.username));
+        if (!Number.isFinite(sb)) return 1;
+        if (!Number.isFinite(sa)) return -1;
+        return sb - sa;
+      });
+
+    if (!accounts.length) {
+      listEl.innerHTML = `<div class="card dim sm" style="text-align:center">У рейтингу поки ніхто не відображається (усі гравці приховали баланс).</div>`;
+      return;
+    }
+
+    listEl.innerHTML = accounts.map((u, idx) => {
+      const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+      const isMe = currentUser && u.username === currentUser.username;
+      return `<div class="pl">
+        <div class="badge" style="min-width:44px;justify-content:center">${medal}</div>
+        <div class="av">${esc(u.avatar || '😎')}</div>
+        <div class="who">
+          <div class="nk">${esc(u.name || u.username)} ${isMe ? '<span class="badge ok">Ви</span>' : ''} ${u.isAdmin ? '<span class="badge warn">👑</span>' : ''}</div>
+          <div class="xs dim">@${esc(u.username)}</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <span class="bal-pill" style="background:#33290f;color:var(--gold)">${formatCoins(u)} 🪙</span>
+          <span class="bal-pill" style="background:#123328;color:var(--mint)">${formatCash(u)} 💵</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  byId('hideRatingToggle')?.addEventListener('change', e => {
+    if (!currentUser) return;
+    currentUser.hideFromLeaderboard = Boolean(e.target.checked);
+    saveCurrentUser();
+    renderRating();
+    toast(currentUser.hideFromLeaderboard ? '🙈 Тебе приховано з рейтингу' : '👀 Тебе знову видно в рейтингу');
+  });
+
+  // --- Profile ---
+  function renderProfile() {
+    if (!currentUser) return;
+    byId('profAvatar').textContent = currentUser.avatar || '😎';
+    byId('profName').textContent = currentUser.name;
+    byId('profNick').textContent = '@' + currentUser.username;
+    byId('profRole').textContent = currentUser.isAdmin ? '👑 Адміністратор' : 'Гравець';
+    byId('stCoins').textContent = formatCoins(currentUser);
+    byId('stCash').textContent = formatCash(currentUser);
+    byId('stFriends').textContent = state.friends.length;
+    byId('stShorts').textContent = state.shorts.length;
+  }
+
+  // --- AI Chat ---
+  function renderAiChat() {
+    const box = byId('aiMessages');
+    box.innerHTML = state.aiChat.map(m => `
+      <div class="msg ${m.role === 'user' ? 'me' : ''}">
+        <div class="bub">
+          <div class="sm" style="font-weight:700;margin-bottom:2px">${esc(m.sender)}</div>
+          <div>${esc(m.text)}</div>
+        </div>
+      </div>
+    `).join('');
+    const log = byId('aiLog');
+    log.scrollTop = log.scrollHeight;
+  }
+  byId('aiForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = byId('aiInput');
+    const q = inp.value.trim();
+    if (!q || !currentUser) return;
+    const aiName = currentUser.settings?.aiName || 'Nexus AI';
+    state.aiChat.push({ role: 'user', sender: currentUser.name, text: q, ts: Date.now() });
+    const ql = q.toLowerCase();
+    let reply = 'У вкладці «Ігри» є 3D Побег из Тюрьмы, 3 міні-ігри та конструктор ігор за 50 🪙.';
+    if (ql.includes('тюрьм') || ql.includes('тюрм') || ql.includes('сейф')) {
+      reply = 'Для втечі зламай 3 сейфи клавішею E, а потім відкрий люк каналізації. Поліцейський має доступ до камер CCTV.';
+    } else if (ql.includes('монет') || ql.includes('купюр') || ql.includes('грош')) {
+      reply = 'Монети 🪙 можна заробити у міні-іграх та у 3D-Тюрмі, а потім обміняти на аватари чи купюри 💵 у Магазині.';
+    }
+    state.aiChat.push({ role: 'ai', sender: aiName, text: reply, ts: Date.now() + 1 });
+    saveLocalData();
+    inp.value = '';
+    renderAiChat();
+  });
+
+  // --- Settings ---
+  function loadSettingsToUI() {
+    const s = currentUser?.settings || { lang: 'uk', aiName: 'Nexus AI', autoLogin: true };
+    byId('setLang').value = s.lang || 'uk';
+    byId('setAiName').value = s.aiName || 'Nexus AI';
+    byId('setAutoLogin').checked = s.autoLogin !== false;
+  }
+  byId('saveSettingsBtn').addEventListener('click', () => {
+    if (!currentUser) return;
+    currentUser.settings = {
+      lang: byId('setLang').value,
+      aiName: byId('setAiName').value.trim() || 'Nexus AI',
+      autoLogin: byId('setAutoLogin').checked
+    };
+    saveCurrentUser();
+    byId('setHint').textContent = '✅ Налаштування збережено';
+    toast('✅ Налаштування збережено!');
+  });
+
+  // --- Admin ---
+  function renderAdmin() {
+    if (!currentUser?.isAdmin) return;
+    const acc = loadAccounts();
+    const list = Object.values(acc);
+    byId('admAccCount').textContent = list.length;
+    byId('admFriendsCount').textContent = state.friends.length;
+    byId('admCoinsCount').textContent = formatCoins(currentUser);
+    byId('admCashCount').textContent = formatCash(currentUser);
+    byId('admAccountsList').innerHTML = list.map(u => `
+      <div class="pl">
+        <div class="av">${esc(u.avatar || '😎')}</div>
+        <div class="who">
+          <div class="nk">${esc(u.name || u.username)} <span class="xs dim">@${esc(u.username)}</span></div>
+          <div class="xs dim">${formatCoins(u)} 🪙 • ${formatCash(u)} 💵${u.hideFromLeaderboard ? ' • 🙈 прихований' : ''}</div>
+        </div>
+        <button type="button" class="gold" style="min-height:38px" onclick="adminGiveUser('${esc(u.username)}',100)">+100 🪙</button>
+        ${u.username !== currentUser.username
+          ? `<button type="button" class="no" style="min-height:38px" onclick="adminDeleteUser('${esc(u.username)}')">🗑️ Видалити</button>`
+          : `<span class="badge ok">Ви</span>`}
+      </div>
+    `).join('') || `<div class="dim sm">Акаунтів поки немає.</div>`;
+  }
+
+  byId('admBannerShowBtn').addEventListener('click', () => {
+    const text = byId('admBannerInput').value.trim();
+    if (!text) return;
+    state.banner = { active: true, text };
+    saveLocalData();
+    if (fbReady && fbRtdb) fbRtdb.ref('config/banner').set({ active: true, text, updatedAt: Date.now() }).catch(() => {});
+    renderBanner();
+    toast('📢 Банер увімкнено');
+  });
+  byId('admBannerClearBtn').addEventListener('click', () => {
+    state.banner = { active: false, text: '' };
+    saveLocalData();
+    if (fbReady && fbRtdb) fbRtdb.ref('config/banner').set({ active: false, text: '', updatedAt: Date.now() }).catch(() => {});
+    renderBanner();
+    toast('✕ Банер приховано');
+  });
+  window.adminGiveSelf = (type, amt) => {
+    if (!currentUser?.isAdmin) return;
+    currentUser[type] = Number.POSITIVE_INFINITY;
+    saveCurrentUser();
+    refreshUI();
+    toast(`Баланс адміна: ∞ ${type === 'coins' ? '🪙' : '💵'}`);
+  };
+  window.adminGiveUser = (username, amt) => {
+    if (!currentUser?.isAdmin) return;
+    const acc = loadAccounts();
+    if (!acc[username]) return;
+    acc[username].coins = (acc[username].coins || 0) + amt;
+    saveAccounts(acc);
+    if (fbReady && fbRtdb) fbRtdb.ref('users/' + username + '/coins').set(acc[username].coins).catch(() => {});
+    if (currentUser.username === username) currentUser.coins = acc[username].coins;
+    refreshUI();
+    toast(`+${amt} 🪙 для @${username}`);
+  };
+
+  window.adminDeleteUser = username => {
+    if (!currentUser?.isAdmin) return;
+    if (username === currentUser.username) return toast('Не можна видалити поточний акаунт адміністратора');
+    const acc = loadAccounts();
+    if (!acc[username]) return;
+    delete acc[username];
+    saveAccounts(acc);
+    if (fbReady && fbRtdb) fbRtdb.ref('users/' + username).remove().catch(() => {});
+    if (fbReady && fbDb) fbDb.collection('users').doc(username).delete().catch(() => {});
+    renderAdmin();
+    toast(`🗑️ Акаунт @${username} видалено`);
+  };
+
+  // --- Boot ---
+  loadLocalData();
+  renderAvatarPicker();
+  initAuthBg();
+
+  const active = localStorage.getItem(STORAGE_ACTIVE);
+  const acc = loadAccounts();
+  if (active && acc[active] && acc[active].settings?.autoLogin !== false) {
+    currentUser = acc[active];
+    if (currentUser.isAdmin) {
+      currentUser.coins = Number.POSITIVE_INFINITY;
+      currentUser.cash = Number.POSITIVE_INFINITY;
+    }
+    openApp();
+  }
+})();
+</script>
 </body>
 </html>
